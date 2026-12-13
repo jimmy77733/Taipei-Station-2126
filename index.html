@@ -982,7 +982,9 @@ function storefront(x,z,w,name,sub,kind,ry=0,parent=world){
   /* 排隊欄杆 */
   for(let r=0;r<3;r++){ const x=-57+r*3.2;
     tube(V3(x,.95,5),V3(x,.95,22),.04,M.steel);
+    tube(V3(x,.55,5),V3(x,.55,22),.03,M.steel);
     for(let z=5;z<=22;z+=4.25) Cyl(.05,.07,.95,M.steel,x,.47,z);
+    collide(x,13.5,.14,8.6);
   }
   Plane(8,1.2,signMat(signTex('台鐵售票處','TRA TICKETING','#7a1f1f','#ffe9c4','#e8b23a',1200,200),.75),
     -50,5.1,16,{ry:Math.PI/2,cast:false});
@@ -1388,6 +1390,14 @@ function updateDialogue(dt){
     talkLine=(talkLine+1)%talkRec.dialogue.lines.length; }
   const line=talkRec.dialogue.lines[talkLine];
   bubble.innerHTML='<div class="who">'+talkRec.dialogue.who+'</div>'+line;
+  const headPos=new THREE.Vector3(talkRec.g.position.x,
+    talkRec.g.position.y+(talkRec.sitting?1.25:1.98),talkRec.g.position.z);
+  headPos.project(camera);
+  if(headPos.z>1||headPos.z<-1){ bubble.classList.add('hidden'); return; }
+  bubble.style.left=((headPos.x*.5+.5)*innerWidth)+'px';
+  bubble.style.top=((-headPos.y*.5+.5)*innerHeight)+'px';
+  bubble.style.bottom='auto';
+  bubble.style.transform='translate(-50%,-100%)';
   bubble.classList.remove('hidden');
   if(!talkRec.lane){ /* 站著的人轉向玩家 */
     const target=Math.atan2(player.pos.x-talkRec.g.position.x,
@@ -1458,6 +1468,342 @@ function makePerson(x,z,o={}){
   DYN.catTail=tail;
   B(.5,.07,.4,M.white,0,-.2,0,{parent:g});
 }
+
+
+/* ============================================================
+   捷運擴充：台北車站站體 + 定時列車 + 四個鄰站場景 + 寵物
+   路線依台北捷運圖：板南線 BL12（西門 BL11 / 善導寺 BL13）
+   淡水信義線 R10（台大醫院 R09 / 中山 R11）
+   ============================================================ */
+const MRT={bounds:null,trainT:0,state:'wait',dest:null,inside:false,
+  travelT:0,from:'台北車站',trains:[],doors:[],boardSign:null,zone:'main'};
+const MRT_DESTS=[
+  {key:'1',name:'西門',code:'BL11',line:'板南線',color:'#0070bd',ox:700,land:'紅樓 · 西門町'},
+  {key:'2',name:'善導寺',code:'BL13',line:'板南線',color:'#0070bd',ox:900,land:'善導寺 · 華山'},
+  {key:'3',name:'台大醫院',code:'R09',line:'淡水信義線',color:'#e3002c',ox:1100,land:'台大醫院 · 二二八公園'},
+  {key:'4',name:'中山',code:'R11',line:'淡水信義線',color:'#e3002c',ox:1300,land:'中山站 · 誠品南西'},
+  {key:'5',name:'台北車站',code:'R10 · BL12',line:'轉乘站',color:'#0b3d91',ox:300,land:'台北車站'},
+];
+const mrtColliders=[];
+function mrtCollide(x,z,hw,hd){ mrtColliders.push({x1:x-hw,x2:x+hw,z1:z-hd,z2:z+hd}); }
+function mrtSign(text,sub,bg,fg,x,y,z,w=10,ry=0,parent){
+  return Plane(w,w*.16,signMat(signTex(text,sub,bg,fg,'#e8b23a',1300,210),.9),
+    x,y,z,{ry,cast:false,parent:parent||world});
+}
+function routeMapTex(){
+  return makeTex(1400,420,(g,w,h)=>{
+    g.fillStyle='#f4f1ea'; g.fillRect(0,0,w,h);
+    g.fillStyle='#222'; g.font='bold 44px sans-serif'; g.fillText('台北捷運路線圖  TAIPEI MRT',40,60);
+    const line=(y,col,stops)=>{
+      g.strokeStyle=col; g.lineWidth=16; g.beginPath();
+      g.moveTo(90,y); g.lineTo(w-90,y); g.stroke();
+      stops.forEach((s,i)=>{ const x=140+i*(w-280)/(stops.length-1);
+        g.fillStyle='#fff'; g.beginPath(); g.arc(x,y,17,0,7); g.fill();
+        g.strokeStyle=col; g.lineWidth=6; g.stroke();
+        g.fillStyle='#222'; g.font='bold 30px sans-serif'; g.textAlign='center';
+        g.fillText(s,x,y+58); g.textAlign='left'; });
+    };
+    line(150,'#0070bd',['頂埔','板橋','西門','台北車站','善導寺','忠孝復興','南港展覽館']);
+    line(310,'#e3002c',['象山','大安','台大醫院','台北車站','中山','士林','淡水']);
+  });
+}
+function buildMrtStation(ox,name,code,lineColor,isMain){
+  const g=new THREE.Group(); g.position.x=ox; world.add(g);
+  const wallM=new THREE.MeshStandardMaterial({color:0xe6dfd0,roughness:.85,emissive:0x4a4438,emissiveIntensity:.55});
+  const floorM=new THREE.MeshStandardMaterial({color:0xb4babe,roughness:.35,metalness:.1,emissive:0x2c2f33,emissiveIntensity:.5});
+  /* 月台島 + 軌道 + 月台門 */
+  B(68,.3,10,floorM,0,-.15,7,{parent:g});
+  B(68,.06,.5,new THREE.MeshStandardMaterial({color:0xe8c832,roughness:.8}),0,.03,11.4,{parent:g,cast:false});
+  B(68,.06,.5,new THREE.MeshStandardMaterial({color:0xe8c832,roughness:.8}),0,.03,2.6,{parent:g,cast:false});
+  [-.5,14.5].forEach(tz=>{ B(76,.2,3.4,M.concDark,0,-1.15,tz,{parent:g});
+    [-.72,.72].forEach(dz=>B(76,.14,.09,M.rail,0,-.95,tz+dz,{parent:g,cast:false})); });
+  B(68,7,.5,wallM,0,2.2,-3.2,{parent:g}); B(68,7,.5,wallM,0,2.2,17.2,{parent:g});
+  B(68,.4,24,M.concDark,0,6.1,7,{parent:g});
+  [-34,34].forEach(x=>B(.6,7,24,wallM,x,2.2,7,{parent:g}));
+  for(let x=-24;x<=24;x+=12)
+    Plane(5,3,signMat(posterTex(pick(['travel','festival','food','tea'])),.8),
+      ox+x,3.1,-2.9,{cast:false});
+  for(let x=-28;x<=28;x+=14){ B(8,.14,.8,M.fluor,x,5.85,7,{parent:g,cast:false});
+    glowSprite(ox+x,5.5,7,7,world,.3); }
+  /* 月台門（南側 z=12 開門側） */
+  const doorM=new THREE.MeshStandardMaterial({color:0xb9c4cc,metalness:.6,roughness:.3,
+    transparent:true,opacity:.55});
+  for(let x=-30;x<=30;x+=6){
+    B(5.6,2.5,.12,doorM,x,1.25,12.05,{parent:g,cast:false});
+    B(.18,2.6,.2,M.steelDark,x-2.9,1.3,12.05,{parent:g});
+    Plane(2.6,.5,signMat(signTex('請勿倚靠','MIND THE DOORS','#123','#fff',null,640,130),.7),
+      x,2.85,11.95,{parent:g,ry:Math.PI,cast:false});
+  }
+  mrtCollide(ox,12.1,34,.35); mrtCollide(ox,1.9,34,.35);
+  /* 站名牆 + 路線圖 + 指標 */
+  mrtSign(name+'站',code+'  ·  '+name.toUpperCase(),lineColor,'#ffffff',ox,4.4,16.9,16,Math.PI);
+  Plane(15,4.5,signMat(routeMapTex(),.65),ox-20,3.2,16.9,{ry:Math.PI,cast:false});
+  mrtSign('出口 EXIT',isMain?'台北車站大廳 · 台鐵 · 高鐵':'往地面 · '+name,'#14532d','#ffffff',ox+22,4.2,16.9,11,Math.PI);
+  mrtSign('往月台 · 列車進站中','PLATFORM · TRAIN APPROACHING',lineColor,'#ffffff',ox,4.6,1.2,13,0);
+  /* 柱子 + 長椅 + 候車人 */
+  for(let x=-24;x<=24;x+=12){ Cyl(.42,.42,5.8,wallM,x,2.9,7,{parent:g});
+    mrtCollide(ox+x,7,.55,.55);
+    B(3.4,.12,.8,M.wood,x+5,.62,7,{parent:g,round:true});
+    mrtCollide(ox+x+5,7,1.8,.55); }
+  for(let i=0;i<7;i++) makePerson(ox-26+i*8.5+rr(-1.5,1.5),rr(9.6,10.8),
+    {ry:rr(-.3,.3),suitcase:rnd()<.3});
+  makePerson(ox-6,5.4,{ry:.4}); makePerson(ox+9,5.8,{ry:-2.6});
+  /* 大廳層（北側 z 19-30）：閘門、售票機、出口樓梯 */
+  B(68,.3,13,floorM,0,-.15,24.5,{parent:g});
+  B(68,7,.5,wallM,0,2.2,31.2,{parent:g});
+  B(68,.4,14,M.concDark,0,6.1,24.5,{parent:g});
+  for(let x=-28;x<=28;x+=14){ B(8,.14,.8,M.fluor,x,5.85,24.5,{parent:g,cast:false});
+    glowSprite(ox+x,5.5,24.5,7,world,.3); }
+  for(let x=-18;x<=18;x+=4.6){
+    B(1.1,1.15,2.6,new THREE.MeshStandardMaterial({color:0x8f979e,metalness:.85,roughness:.3}),
+      x,.57,20.5,{parent:g,round:true});
+    Plane(.7,.5,new THREE.MeshStandardMaterial({color:0x8fe3a8,emissive:0x2e9e5b,emissiveIntensity:1.8}),
+      x,1.05,21.85,{parent:g,cast:false});
+    mrtCollide(ox+x,20.5,.62,1.4);
+  }
+  for(let i=0;i<4;i++){ const mx=-27+i*3.4;
+    B(1.5,2.3,.9,new THREE.MeshStandardMaterial({color:0x3a6ea8,metalness:.5,roughness:.4}),
+      mx,1.15,30.4,{parent:g,round:true});
+    Plane(1.1,.8,new THREE.MeshStandardMaterial({color:0x9fd0ff,emissive:0x4a90d8,emissiveIntensity:1.5}),
+      mx,1.6,29.92,{parent:g,ry:Math.PI,cast:false});
+    mrtCollide(ox+mx,30.4,.85,.6);
+  }
+  mrtSign(isMain?'捷運台北車站':'捷運'+name+'站',code,lineColor,'#ffffff',ox,4.6,30.9,15,Math.PI);
+  /* 出口樓梯（E 互動回地面/大廳） */
+  B(10,.3,5,M.concDark,24,.15,28,{parent:g});
+  for(let i=0;i<5;i++) B(8.6,.24,.8,M.conc,24,.35+i*.36,29.6-i*.8,{parent:g});
+  [-4.6,4.6].forEach(dx=>{ tube(V3(ox+24+dx,1.1,30),V3(ox+24+dx,2.6,26),.05,M.steel);
+    mrtCollide(ox+24+dx,28,.18,2.2); });
+  mrtSign('出口','EXIT','#14532d','#ffffff',ox+24,4.4,30.9,7,Math.PI);
+  /* 列車（南側軌道 z=14.5） */
+  const train=new THREE.Group(); train.position.set(ox-90,0,14.5); world.add(train);
+  const stripe=new THREE.MeshStandardMaterial({color:new THREE.Color(lineColor),metalness:.4,roughness:.35});
+  const bodyM=new THREE.MeshStandardMaterial({color:0xd6dade,metalness:.65,roughness:.32});
+  for(let c=0;c<4;c++){ const cx=-24+c*16;
+    B(15,3.1,2.9,bodyM,cx,1.35,0,{parent:train,round:true});
+    B(15,.55,2.94,stripe,cx,.55,0,{parent:train,cast:false});
+    B(15,.9,2.94,new THREE.MeshStandardMaterial({color:0x1c2836,metalness:.7,roughness:.15}),
+      cx,2.05,0,{parent:train,cast:false});
+    for(let d=0;d<4;d++) B(1.3,2.1,.1,M.steelDark,cx-5.4+d*3.6,1.05,-1.48,{parent:train,cast:false});
+    B(4,.5,2,M.concDark,cx,3.1,0,{parent:train});
+  }
+  B(1.2,2.6,2.7,stripe,32.2,1.3,0,{parent:train,round:true});
+  glowSprite(ox,2,13,5,train,.5);
+  MRT.trains.push({group:train,ox,homeX:ox});
+  return g;
+}
+buildMrtStation(300,'台北車站','R10 · BL12','#0b3d91',true);
+MRT_DESTS.slice(0,4).forEach(d=>buildMrtStation(d.ox,d.name,d.code,d.color,false));
+
+/* 各站地面場景（出口樓梯 E 前往） */
+function streetScene(ox,kind){
+  const g=new THREE.Group(); g.position.set(ox,0,60); world.add(g);
+  B(76,.3,34,new THREE.MeshStandardMaterial({color:0xb8ab96,roughness:.9}),0,-.15,0,{parent:g});
+  B(76,.1,7,M.concDark,0,.02,12,{parent:g});
+  for(let x=-32;x<=32;x+=8) B(3,.12,.35,M.white,x,.09,12,{parent:g,cast:false});
+  if(kind==='西門'){ /* 紅樓 */
+    const red=new THREE.MeshStandardMaterial({color:0xa83226,roughness:.8,map:fabricTex});
+    Cyl(6,6.4,7,red,-14,3.5,-8,{parent:g,seg:8});
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(7.4,3.4,8),
+      new THREE.MeshStandardMaterial({color:0x5d2a20,roughness:.85}));
+    roof.position.set(-14,8.7,-8); roof.castShadow=true; g.add(roof);
+    B(20,6,9,red,4,3,-9,{parent:g,round:true});
+    B(21,.5,10,M.concDark,4,6.2,-9,{parent:g});
+    mrtSign('西門紅樓','THE RED HOUSE · 1908','#7a1f1f','#ffe9c4',ox-14,5.4,-1.4,11,0);
+    mrtCollide(ox-14,52,6.5,6.5); mrtCollide(ox+4,51,10.5,5);
+    [['電影街','#c25e3a'],['刺青街','#31456b'],['西門町','#e3002c'],['萬年大樓','#2e7d6b']]
+      .forEach(([t,c],i)=>{ B(9,11,7,wallMat(c),-27+i*17,5.5,-13,{parent:g,round:true});
+        mrtSign(t,'XIMEN',c,'#ffffff',ox-27+i*17,8.6,-9.4,8,0);
+        mrtCollide(ox-27+i*17,47,4.8,3.8); });
+  }else if(kind==='善導寺'){
+    const wall=new THREE.MeshStandardMaterial({color:0xe8dcc0,roughness:.9});
+    B(26,7,10,wall,0,3.5,-10,{parent:g,round:true});
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(15,4.5,4),
+      new THREE.MeshStandardMaterial({color:0x8a5a2a,roughness:.85}));
+    roof.position.set(0,9.2,-10); roof.rotation.y=Math.PI/4; roof.scale.z=.55; g.add(roof);
+    [-8,0,8].forEach(x=>B(3.4,4.6,.4,M.black,x,2.3,-4.8,{parent:g}));
+    mrtSign('善導寺','SHANDAO TEMPLE','#8a5a2a','#fff7e0',ox,6.4,-4.7,11,0);
+    mrtCollide(ox,50,13.5,5.5);
+    for(let i=0;i<5;i++) makeTree(ox-28+i*14,44,1.1);
+  }else if(kind==='台大醫院'){
+    B(34,13,10,new THREE.MeshStandardMaterial({color:0xe9e4da,roughness:.85,map:fabricTex}),
+      0,6.5,-11,{parent:g,round:true});
+    for(let x=-15;x<=15;x+=3) for(let y=2.5;y<=11;y+=2.6)
+      Plane(1.7,1.9,M.glassWarm,x,y,-5.9,{parent:g,cast:false});
+    mrtSign('國立臺灣大學醫學院附設醫院','NTU HOSPITAL','#14532d','#ffffff',ox,12.2,-5.8,20,0);
+    mrtCollide(ox,49,17.5,5.5);
+    for(let i=0;i<6;i++) makeTree(ox-30+i*12,43,1.25);
+    B(16,.5,5,new THREE.MeshStandardMaterial({color:0x4a7d5c,roughness:1}),18,.25,2,{parent:g});
+    mrtSign('二二八和平公園','228 PEACE PARK','#2e5a3c','#ffffff',ox+18,2.6,4.6,9,0);
+  }else{ /* 中山 */
+    [['誠品生活南西','#2c2620'],['新光三越','#8a2a3a'],['中山地下街','#0070bd'],['赤峰街','#c25e3a']]
+      .forEach(([t,c],i)=>{ B(11,14,8,wallMat(c),-27+i*18,7,-12,{parent:g,round:true});
+        for(let y=3;y<=12;y+=2.8) Plane(9,1.6,M.glassWarm,-27+i*18,y,-7.9,{parent:g,cast:false});
+        mrtSign(t,'ZHONGSHAN',c,'#ffffff',ox-27+i*18,13.2,-7.8,10,0);
+        mrtCollide(ox-27+i*18,48,5.8,4.3); });
+    for(let i=0;i<5;i++) makeTree(ox-26+i*13,44,1);
+  }
+  function wallMat(c){ return new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:.8,map:fabricTex}); }
+  for(let i=0;i<6;i++) makePerson(ox-26+i*10+rr(-2,2),rr(54,58),{ry:rr(0,6.3),suitcase:rnd()<.25});
+  mrtSign('捷運站入口','MRT ENTRANCE · 按 E 返回月台','#0b3d91','#ffffff',ox+24,4.2,68,11,Math.PI);
+  B(10,3.6,5,M.steelDark,24,1.8,70,{parent:g,round:true});
+  mrtCollide(ox+24,70,5.4,2.9);
+}
+MRT_DESTS.slice(0,4).forEach(d=>streetScene(d.ox,d.name));
+
+/* 列車內裝 */
+const trainInterior=new THREE.Group(); trainInterior.position.set(500,0,0); world.add(trainInterior);
+{
+  const g=trainInterior;
+  B(38,.25,3.4,new THREE.MeshStandardMaterial({color:0x8a9298,roughness:.6}),0,-.12,0,{parent:g});
+  B(38,.25,3.4,M.white,0,2.75,0,{parent:g});
+  [-1.75,1.75].forEach(z=>B(38,2.9,.18,M.white,0,1.35,z,{parent:g}));
+  [-19,19].forEach(x=>B(.2,2.9,3.6,M.white,x,1.35,0,{parent:g}));
+  const seatM=new THREE.MeshStandardMaterial({color:0x2e6da8,roughness:.7});
+  [-1.35,1.35].forEach(z=>{ B(34,.14,.62,seatM,0,.55,z,{parent:g,round:true});
+    B(34,.7,.14,seatM,0,.95,z+(z>0?.28:-.28),{parent:g,round:true}); });
+  for(let x=-16;x<=16;x+=4){ Cyl(.035,.035,2.6,M.steel,x,1.35,0,{parent:g});
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.11,.02,8,18),
+      new THREE.MeshStandardMaterial({color:0xe8b23a,roughness:.6}));
+    ring.position.set(x+2,2.15,0); g.add(ring); }
+  for(let x=-16;x<=16;x+=4) B(6,.14,.7,M.fluor,x,2.58,0,{parent:g,cast:false});
+  glowSprite(500,2.2,0,10,world,.4);
+  mrtSign('台北捷運','TAIPEI MRT · 按 1-5 選目的地 · E 出發','#0b3d91','#ffffff',500,2.25,-1.62,13,0);
+  Plane(13,3.9,signMat(routeMapTex(),.7),500,1.7,1.63,{ry:Math.PI,cast:false});
+  for(let i=0;i<5;i++) makePerson(488+i*6,rr(-.9,.9),{ry:rr(0,6.3)});
+  /* 車窗隧道光帶 */
+  MRT.tunnelLights=[];
+  [-1.86,1.86].forEach(z=>{ for(let i=0;i<10;i++){
+    const p=Plane(2.2,.5,new THREE.MeshBasicMaterial({color:0xffd9a0}),
+      482+i*4,1.9,z,{ry:z>0?Math.PI:0,parent:g,cast:false});
+    MRT.tunnelLights.push(p); } });
+}
+
+/* 小寵物：貓 / 狗 */
+const PETS=[];
+function makePet(x,z,kind,color){
+  const g=new THREE.Group(); g.position.set(x,0,z); g2026.add(g);
+  const fur=new THREE.MeshStandardMaterial({color,roughness:.95});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(kind==='dog'?.34:.26,18,14),fur);
+  body.scale.set(1.35,.78,.82); body.position.y=kind==='dog'?.42:.3;
+  body.castShadow=true; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(kind==='dog'?.21:.17,16,12),fur);
+  head.position.set(kind==='dog'?.48:.36,kind==='dog'?.58:.42,0); g.add(head);
+  [-1,1].forEach(sd=>{
+    const ear=new THREE.Mesh(new THREE.ConeGeometry(.07,kind==='dog'?.2:.15,8),fur);
+    ear.position.set(head.position.x-.04,head.position.y+.18,sd*.1);
+    ear.rotation.x=sd*.25; g.add(ear);
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,8,8),M.black);
+    eye.position.set(head.position.x+.15,head.position.y+.03,sd*.07); g.add(eye);
+  });
+  const snout=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),fur);
+  snout.scale.set(1.2,.75,.8); snout.position.set(head.position.x+.17,head.position.y-.05,0); g.add(snout);
+  [[.26,.14],[.26,-.14],[-.28,.14],[-.28,-.14]].forEach(([lx,lz])=>
+    Cyl(.045,.04,kind==='dog'?.42:.3,fur,lx,(kind==='dog'?.42:.3)/2,lz,{parent:g}));
+  const tail=tube(V3(-.42,body.position.y+.08,0),V3(-.72,body.position.y+.42,.08),
+    kind==='dog'?.05:.035,fur,g);
+  if(kind==='dog'){ const collar=new THREE.Mesh(new THREE.TorusGeometry(.17,.03,8,20),
+    new THREE.MeshStandardMaterial({color:0xc23a3a,roughness:.7}));
+    collar.position.set(.36,.52,0); collar.rotation.y=Math.PI/2; g.add(collar); }
+  const pet={g,tail,anchor:{x,z},t:rnd()*7,kind,tx:x,tz:z,wait:rr(1,4)};
+  PETS.push(pet); return pet;
+}
+makePet(-18,47,'cat',0xd88a4a); makePet(24,52,'dog',0x8a6a4a);
+makePet(-44,58,'dog',0xe4ddd2); makePet(38,14,'cat',0x4a4a52);
+makePet(714,56,'cat',0xe8e2d8); makePet(1118,56,'dog',0xb08a5c);
+makePet(1286,55,'cat',0x6b5d4f); makePet(916,55,'dog',0x3c3630);
+function updatePets(dt,elapsed){
+  for(const p of PETS){
+    p.tail.rotation.z=Math.sin(elapsed*(p.kind==='dog'?7:2.4)+p.t)*.35;
+    p.wait-=dt;
+    if(p.wait<0){ p.wait=rr(2.5,6);
+      p.tx=p.anchor.x+rr(-4,4); p.tz=p.anchor.z+rr(-2.5,2.5); }
+    const dx=p.tx-p.g.position.x,dz=p.tz-p.g.position.z,d=Math.hypot(dx,dz);
+    if(d>.15){ const sp=p.kind==='dog'?.85:.6;
+      p.g.position.x+=dx/d*sp*dt; p.g.position.z+=dz/d*sp*dt;
+      p.g.rotation.y=Math.atan2(dx,dz)-Math.PI/2;
+      p.g.position.y=Math.abs(Math.sin(elapsed*7+p.t))*.03;
+    } else p.g.position.y=0;
+  }
+}
+
+/* 捷運邏輯 */
+function mrtTeleport(x,z,yaw,zone,bounds){
+  player.pos.set(x,0,z); player.yaw=yaw; player.pitch=.05;
+  player.vel.set(0,0,0); MRT.zone=zone; MRT.bounds=bounds;
+  toast('捷運 · '+zone,'列車約每 45 秒一班，月台門開啟時走進車廂。',4200);
+}
+function updateMrt(dt,elapsed){
+  MRT.trainT=(MRT.trainT+dt)%45;
+  const t=MRT.trainT;
+  const phase=t<8?'arriving':t<20?'open':t<26?'departing':'wait';
+  MRT.state=phase;
+  for(const tr of MRT.trains){
+    const off=phase==='arriving'?-90*(1-t/8)*(1-t/8)
+      :phase==='open'?0:phase==='departing'?90*Math.pow((t-20)/6,2):-90;
+    tr.group.position.x=tr.homeX+off;
+    tr.group.visible=phase!=='wait';
+  }
+  if(MRT.inside){
+    if(MRT.travelT>0){ MRT.travelT-=dt;
+      MRT.tunnelLights.forEach((p,i)=>{
+        p.position.x-=dt*26; if(p.position.x<-19)p.position.x+=40; });
+      if(MRT.travelT<=0){ MRT.inside=false;
+        const d=MRT.dest;
+        mrtTeleport(d.ox,9,Math.PI,d.name+'站',
+          {x1:d.ox-32,x2:d.ox+32,z1:2.6,z2:30});
+        toast('抵達 '+d.name+'站',d.land+'。出口樓梯按 E 上地面，月台可再搭車。',6000);
+      }
+    }
+    return;
+  }
+  /* 上車：月台門開啟且玩家貼近車門側 */
+  if(phase==='open'&&player.pos.x>200&&player.pos.z>10.6&&player.pos.z<12.4){
+    MRT.inside=true; MRT.dest=null; MRT.travelT=0;
+    player.pos.set(500,0,0); player.yaw=-Math.PI/2; MRT.bounds={x1:483,x2:517,z1:-1.25,z2:1.25};
+    MRT.zone='列車車廂';
+    toast('已上車','按 1 西門 · 2 善導寺 · 3 台大醫院 · 4 中山 · 5 台北車站，再按 E 出發。',8000);
+  }
+}
+function mrtInteract(){
+  const p=player.pos;
+  if(MRT.inside){
+    if(MRT.travelT>0) return true;
+    if(!MRT.dest){ toast('請先選目的地','按 1 西門 · 2 善導寺 · 3 台大醫院 · 4 中山 · 5 台北車站。',5000); return true; }
+    MRT.travelT=10;
+    toast('列車出發','下一站 '+MRT.dest.name+'，請握好扶手。約 10 秒抵達。',6000);
+    playChime(true); return true;
+  }
+  if(p.x<200){ /* 大廳捷運連通口 / 廣場捷運入口 */
+    if(Math.hypot(p.x+26,p.z-29.5)<7||Math.hypot(p.x-52,p.z-40)<7){
+      mrtTeleport(300,26,0,'台北車站捷運站',{x1:268,x2:332,z1:2.6,z2:30});
+      return true;
+    }
+    return false;
+  }
+  /* 站內出口樓梯 -> 地面場景 / 回大廳 */
+  const ox=Math.round(p.x/100)*100;
+  if(Math.hypot(p.x-(ox+24),p.z-28)<5){
+    if(ox===300){ player.pos.set(-26,0,24); player.yaw=Math.PI;
+      MRT.bounds=null; MRT.zone='main';
+      toast('台北車站大廳','已回到台鐵大廳。',3500); }
+    else{ const d=MRT_DESTS.find(v=>v.ox===ox);
+      mrtTeleport(ox,68,0,d.name,{x1:ox-34,x2:ox+34,z1:42,z2:74}); }
+    return true;
+  }
+  if(p.z>40&&Math.hypot(p.x-(ox+24),p.z-68)<6){ /* 地面回月台 */
+    const d=MRT_DESTS.find(v=>v.ox===ox);
+    mrtTeleport(ox,26,0,d.name+'站',{x1:ox-32,x2:ox+32,z1:2.6,z2:30});
+    return true;
+  }
+  return false;
+}
+document.addEventListener('keydown',e=>{
+  if(!MRT.inside||MRT.travelT>0) return;
+  const d=MRT_DESTS.find(v=>v.key===e.key);
+  if(d){ MRT.dest=d;
+    toast('目的地：'+d.name+'站',d.line+' '+d.code+' · '+d.land+'。按 E 出發。',5000); }
+});
 
 /* ============================================================
    2126：淹水與植被
@@ -1800,6 +2146,8 @@ function blocked(x,z){
   const r=.45;
   for(const c of colliders)
     if(x>c.x1-r&&x<c.x2+r&&z>c.z1-r&&z<c.z2+r) return true;
+  if(x>200) for(const c of mrtColliders)
+    if(x>c.x1-r&&x<c.x2+r&&z>c.z1-r&&z<c.z2+r) return true;
   if(era===2026){ /* 人物碰撞：不可穿透 */
     for(const rec of DYN.walkers)
       if(Math.hypot(x-rec.g.position.x,z-rec.g.position.z)<.72) return true;
@@ -1823,12 +2171,17 @@ function updatePlayer(dt){
   const nx=player.pos.x+player.vel.x*dt, nz=player.pos.z+player.vel.z*dt;
   if(!blocked(nx,player.pos.z)) player.pos.x=nx;
   if(!blocked(player.pos.x,nz)) player.pos.z=nz;
-  player.pos.x=THREE.MathUtils.clamp(player.pos.x,-70,70);
-  player.pos.z=THREE.MathUtils.clamp(player.pos.z,-18.25,63);
+  if(player.pos.x>200&&MRT.bounds){
+    player.pos.x=THREE.MathUtils.clamp(player.pos.x,MRT.bounds.x1,MRT.bounds.x2);
+    player.pos.z=THREE.MathUtils.clamp(player.pos.z,MRT.bounds.z1,MRT.bounds.z2);
+  }else if(player.pos.x<=200){
+    player.pos.x=THREE.MathUtils.clamp(player.pos.x,-70,70);
+    player.pos.z=THREE.MathUtils.clamp(player.pos.z,-18.25,63);
+  }
   const moving=Math.hypot(player.vel.x,player.vel.z);
   player.bob+=dt*moving*1.55;
   const eye=(player.crouch?1.02:1.66)+Math.sin(player.bob)*.035*Math.min(1,moving/4);
-  camera.position.set(player.pos.x,groundY(player.pos.z)+eye,player.pos.z);
+  camera.position.set(player.pos.x,(player.pos.x>200?0:groundY(player.pos.z))+eye,player.pos.z);
   camera.rotation.order='YXZ';
   camera.rotation.y=player.yaw; camera.rotation.x=player.pitch;
   camera.rotation.z=Math.sin(player.bob*.5)*.0035*Math.min(1,moving/4);
@@ -1898,6 +2251,7 @@ function toast(title,body,ms=6500){
   toastTimer=setTimeout(()=>toastEl.style.opacity=0,ms);
 }
 function interact(){
+  if(mrtInteract()) return;
   updateInteract();
   if((!nearMemory||nearMemory.found)&&talkRec){
     talkLine=(talkLine+1)%talkRec.dialogue.lines.length; talkTimer=0; return; }
@@ -1917,6 +2271,18 @@ function updateInteract(){
     if(d<best){ best=d; nearMemory=m; }
   }
   if(nearMemory){ promptEl.innerHTML=isTouch?'點「互動」拾起記憶碎片':'<b>E</b>　拾起記憶碎片';
+    promptEl.classList.remove('hidden'); }
+  else if(player.pos.x<200&&(Math.hypot(player.pos.x+26,player.pos.z-29.5)<7||
+      Math.hypot(player.pos.x-52,player.pos.z-40)<7)){
+    promptEl.innerHTML='<b>E</b>　進入捷運台北車站'; promptEl.classList.remove('hidden'); }
+  else if(player.pos.x>200&&!MRT.inside){
+    const wait=Math.max(0,Math.ceil(45-MRT.trainT));
+    promptEl.innerHTML=MRT.state==='open'?'列車到站 · 走近月台門上車'
+      :MRT.state==='arriving'?'列車進站中…':'下一班列車約 '+wait+' 秒';
+    promptEl.classList.remove('hidden'); }
+  else if(MRT.inside){
+    promptEl.innerHTML=MRT.travelT>0?'行駛中… 下一站 '+(MRT.dest?MRT.dest.name:'')
+      :MRT.dest?'<b>E</b>　出發往 '+MRT.dest.name+'站':'按 <b>1</b>西門 <b>2</b>善導寺 <b>3</b>台大醫院 <b>4</b>中山 <b>5</b>台北車站';
     promptEl.classList.remove('hidden'); }
   else promptEl.classList.add('hidden');
 }
@@ -1998,6 +2364,8 @@ const SHOTS={
   people:  {p:[-52.5,13.5],yaw:1.05,pitch:.02,era:2026},
   faces:   {p:[-61.6,10.5],yaw:-1.35,pitch:.03,era:2026},
   sitters: {p:[14.6,20.6],yaw:.75,pitch:.12,era:2026},
+  mrt:     {p:[280,7],yaw:-Math.PI/2,pitch:.02,era:2026},
+  ximen:   {p:[688,70],yaw:.25,pitch:.05,era:2026},
   platform:{p:[-34,-13.6],yaw:-1.42,pitch:.02,era:2026},
   future:  {p:[17,58],yaw:.16,pitch:.15,era:2126},
   futureHall:{p:[27,21],yaw:1.28,pitch:.1,era:2126},
@@ -2059,7 +2427,7 @@ function animate(){
     }
     for(const s of DYN.sitters){ if(s.mixer) s.mixer.update(dt);
       updateBlink(s,elapsed); }
-    updateDialogue(dt);
+    updateDialogue(dt); updateMrt(dt,elapsed); updatePets(dt,elapsed);
     if(DYN.catTail) DYN.catTail.rotation.z=Math.sin(elapsed*1.8)*.18;
     DYN.trainGroup.position.y=Math.sin(elapsed*23)*.006;
   }
