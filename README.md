@@ -19,3 +19,10 @@
 
 全部紋理與幾何皆程序生成，無外部素材；環境音由 WebAudio 即時生成。
 使用 Three.js（MIT）經 CDN 載入，單一 `index.html` 即可部署於 GitHub Pages。
+
+## 人物模型授權
+
+人物使用 Microsoft Rocketbox Avatar Library（6 位成人角色與走路/待機/坐姿動畫），
+MIT License，Copyright (c) 2020 Microsoft。
+來源：https://github.com/microsoft/Microsoft-Rocketbox
+模型經 FBX2glTF 轉換、貼圖縮小後內嵌於 index.html。
