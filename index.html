@@ -1332,7 +1332,7 @@ function attachAvatar(rec){
   const av=RB.avatars[rec.avatarIdx]; if(!av) return;
   const model=SkeletonUtils.clone(av.scene);
   model.scale.setScalar(rec.scale);
-  if(rec.sitting) model.position.y=rec.benchSit?0:-.46;
+  if(rec.sitting) model.position.y=rec.benchSit?0:-.30;
   rec.g.add(model); rec.model=model;
   const sex=av.female?'f':'m';
   if(!rec.lane&&!rec.sitting&&rec.role===undefined)
@@ -2030,7 +2030,7 @@ document.addEventListener('keydown',e=>{
 let waterReflector, waterTint, platWater;
 {
   waterReflector=new Reflector(new THREE.PlaneGeometry(168,104),{
-    clipBias:.003, textureWidth:1024, textureHeight:1024, color:0xaebfb2});
+    clipBias:.003, textureWidth:1024, textureHeight:1024, color:0xd4e4da});
   waterReflector.rotation.x=-Math.PI/2; waterReflector.position.set(0,.16,18);
   g2126.add(waterReflector);
   const rippleTex=makeTex(512,512,(g,w,h)=>{
@@ -2039,7 +2039,7 @@ let waterReflector, waterTint, platWater;
       g.lineWidth=rr(1,2.6); g.beginPath();
       g.ellipse(rnd()*w,rnd()*h,rr(8,44),rr(3,12),rr(-.3,.3),0,7); g.stroke(); }
   },10,7);
-  waterTint=Plane(168,104,new THREE.MeshStandardMaterial({color:0x2e5a52,transparent:true,opacity:.3,
+  waterTint=Plane(168,104,new THREE.MeshStandardMaterial({color:0x2e5a52,transparent:true,opacity:.14,
     roughness:.12,metalness:.25,map:rippleTex,depthWrite:false}),0,.19,18,{rx:-Math.PI/2,parent:g2126,cast:false});
   DYN.waterMats.push(waterTint.material);
   platWater=Plane(132,10,new THREE.MeshStandardMaterial({color:0x35655c,transparent:true,opacity:.66,
@@ -2096,7 +2096,7 @@ let waterReflector, waterTint, platWater;
     let vi=0;
     const putVine=(x,y,z,ry)=>{
       eul.set(0,ry,rr(-.2,.2)); quat.setFromEuler(eul);
-      scl.set(rr(1.2,2.6),rr(2,4.6),1);
+      scl.set(rr(.7,1.7),rr(1.2,3.1),1);
       mtx.compose(V3(x,y,z),quat,scl); vines.setMatrixAt(vi++,mtx);
     };
     for(let i=0;i<130;i++){
@@ -2108,6 +2108,25 @@ let waterReflector, waterTint, platWater;
       for(let i=0;i<5&&vi<210;i++) putVine(x+rr(-.9,.9),rr(6,10.5),z+rr(-.9,.9),rnd()*Math.PI);
     });
     vines.count=vi; g2126.add(vines);
+  }
+  /* 苔蘚牆面漸層（連續材質感，非團塊） */
+  {
+    const mossTex=makeTex(256,256,(g,w,h)=>{
+      g.clearRect(0,0,w,h);
+      for(let i=0;i<900;i++){ const x=w/2+rr(-1,1)*w*.42,y=h/2+rr(-1,1)*h*.42;
+        const d=Math.hypot(x-w/2,y-h/2)/(w*.5); if(d>1) continue;
+        g.fillStyle=`rgba(${52+rnd()*40|0},${92+rnd()*46|0},${44+rnd()*30|0},${(1-d)*rr(.25,.8)})`;
+        g.beginPath(); g.arc(x,y,rr(3,13),0,7); g.fill(); }
+    });
+    const mossMat=new THREE.MeshStandardMaterial({map:mossTex,transparent:true,
+      roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+    for(let i=0;i<70;i++){
+      const onCol=rnd()<.55;
+      const x=onCol?pick([-56,-40,-24,-8,8,24,40,56])+rr(-1,1):rr(-60,60);
+      const z=onCol?pick([6,26])+rr(-1,1):pick([-.2,32.8]);
+      Plane(rr(2.4,5.4),rr(2,4.6),mossMat,x,rr(1.2,7.5),z,
+        {parent:g2126,ry:rnd()<.5?0:Math.PI,cast:false});
+    }
   }
   /* 青苔 / 碎石 / 倒塌招牌 */
   for(let i=0;i<90;i++){
