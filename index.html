@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>台北車站 2026 / 2126 — 情境探索</title>
+<meta name="description" content="第一人稱探索台北車站：2026 黃昏營運中，與 2126 淹水植被覆蓋的百年後。">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0e14;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#f5efe4}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+  .hidden{display:none!important}
+  /* ---------- start overlay ---------- */
+  #start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(10,12,20,.18) 0%,rgba(10,12,20,.05) 40%,rgba(8,10,16,.72) 100%);cursor:pointer}
+  #startCard{text-align:center;padding:28px 34px;max-width:min(92vw,640px)}
+  #startCard .kicker{letter-spacing:.55em;font-size:12px;color:#ffd9a0;text-indent:.55em}
+  #startCard h1{font-size:clamp(44px,9vw,84px);font-weight:900;letter-spacing:.14em;text-indent:.14em;line-height:1.08;
+    text-shadow:0 4px 34px rgba(0,0,0,.65),0 0 90px rgba(255,150,60,.35)}
+  #startCard .en{letter-spacing:.42em;text-indent:.42em;font-size:clamp(11px,2.4vw,15px);color:#cfe0ff;margin-top:6px}
+  #startCard .years{margin:18px 0 4px;font-size:clamp(15px,3vw,19px);color:#ffe9c4}
+  #startCard .years b{color:#ffb45e}
+  #startBtn{display:inline-block;margin-top:20px;padding:13px 42px;border:1px solid rgba(255,217,160,.75);border-radius:999px;
+    background:rgba(20,16,10,.55);backdrop-filter:blur(6px);font-size:17px;letter-spacing:.3em;text-indent:.3em;color:#ffe9c4;
+    animation:pulse 2.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,180,94,.0)}50%{box-shadow:0 0 26px 2px rgba(255,180,94,.45)}}
+  #startCard .keys{margin-top:18px;font-size:12.5px;line-height:1.9;color:rgba(245,239,228,.82)}
+  #startCard .keys span{display:inline-block;border:1px solid rgba(245,239,228,.35);border-bottom-width:2px;border-radius:5px;padding:0 7px;margin:0 2px;background:rgba(0,0,0,.35);font-size:11.5px}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #eraBadge{position:absolute;top:16px;left:18px;padding:9px 16px 8px;border-radius:12px;background:rgba(10,12,18,.52);
+    border:1px solid rgba(255,217,160,.28);backdrop-filter:blur(8px)}
+  #eraBadge .y{font-size:24px;font-weight:900;letter-spacing:.12em;line-height:1}
+  #eraBadge .t{font-size:11.5px;color:#ffd9a0;letter-spacing:.28em;margin-top:3px}
+  #zone{position:absolute;top:18px;left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .6s}
+  #zone .z{font-size:clamp(20px,4vw,30px);font-weight:800;letter-spacing:.5em;text-indent:.5em;text-shadow:0 2px 18px rgba(0,0,0,.8)}
+  #zone .s{font-size:11px;letter-spacing:.4em;text-indent:.4em;color:#ffd9a0;margin-top:2px}
+  #mem{position:absolute;top:16px;right:18px;padding:9px 15px;border-radius:12px;background:rgba(10,12,18,.52);
+    border:1px solid rgba(255,217,160,.28);backdrop-filter:blur(8px);font-size:13px;letter-spacing:.15em;text-align:right}
+  #mem b{color:#ffb45e;font-size:17px}
+  #minimap{position:absolute;right:18px;bottom:18px;width:172px;height:128px;border-radius:12px;
+    background:rgba(8,10,16,.55);border:1px solid rgba(255,217,160,.25);backdrop-filter:blur(6px)}
+  #cross{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;
+    background:rgba(255,240,214,.9);box-shadow:0 0 8px rgba(255,190,110,.9)}
+  #prompt{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);padding:9px 20px;border-radius:999px;
+    background:rgba(10,12,18,.62);border:1px solid rgba(255,217,160,.45);font-size:14.5px;letter-spacing:.12em;white-space:nowrap}
+  #prompt b{color:#ffb45e}
+  #toast{position:absolute;left:50%;bottom:8.5%;transform:translateX(-50%);width:min(92vw,560px);text-align:center;
+    padding:16px 24px;border-radius:16px;background:linear-gradient(180deg,rgba(16,14,10,.78),rgba(10,12,18,.82));
+    border:1px solid rgba(255,217,160,.35);backdrop-filter:blur(10px);opacity:0;transition:opacity .5s}
+  #toast .tt{font-size:17px;font-weight:800;letter-spacing:.22em;color:#ffd9a0}
+  #toast .tb{margin-top:7px;font-size:14.5px;line-height:1.75;color:#f5efe4}
+  #controlsHint{position:absolute;left:18px;bottom:16px;font-size:11.5px;line-height:1.85;color:rgba(245,239,228,.72);
+    text-shadow:0 1px 6px rgba(0,0,0,.9)}
+  #controlsHint span{border:1px solid rgba(245,239,228,.3);border-radius:4px;padding:0 5px;background:rgba(0,0,0,.3)}
+  #fade{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 45%,#fff3da 0%,#f7c98a 42%,#2a1c10 100%);opacity:0;pointer-events:none}
+  /* touch */
+  #touchUI{position:fixed;inset:0;z-index:25;pointer-events:none}
+  #joy{position:absolute;left:22px;bottom:86px;width:118px;height:118px;border-radius:50%;border:1.5px solid rgba(255,233,196,.4);
+    background:rgba(10,12,18,.3);pointer-events:auto;touch-action:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;
+    background:rgba(255,217,160,.55);border:1px solid rgba(255,240,214,.8)}
+  .tbtn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:1.5px solid rgba(255,233,196,.45);
+    background:rgba(10,12,18,.45);color:#ffe9c4;font-size:14px;letter-spacing:.1em;display:flex;align-items:center;justify-content:center}
+  #btnEra{right:24px;bottom:196px;width:74px;height:74px}
+  #btnAct{right:112px;bottom:104px;width:66px;height:66px}
+  @media (max-width:760px){#minimap{width:118px;height:88px;bottom:auto;top:86px}#controlsHint{display:none}#eraBadge .y{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud" class="hidden">
+  <div id="eraBadge"><div class="y" id="eraYear">2026</div><div class="t" id="eraSub">黃昏 · 營運中</div></div>
+  <div id="zone"><div class="z" id="zoneName">站前廣場</div><div class="s" id="zoneSub">TAIPEI MAIN STATION</div></div>
+  <div id="mem">記憶碎片<br><b id="memCount">0</b> / 6</div>
+  <canvas id="minimap" width="344" height="256"></canvas>
+  <div id="cross"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toast"><div class="tt" id="toastTitle"></div><div class="tb" id="toastBody"></div></div>
+  <div id="controlsHint"><span>W A S D</span> 移動 · 滑鼠環顧 · <span>Shift</span> 快走 · <span>C</span> 蹲下<br><span>T</span> 切換 2026 / 2126 · <span>E</span> 互動 · <span>M</span> 靜音</div>
+</div>
+
+<div id="touchUI" class="hidden">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div class="tbtn" id="btnEra">年代</div>
+  <div class="tbtn" id="btnAct">互動</div>
+</div>
+
+<div id="fade"></div>
+
+<div id="start">
+  <div id="startCard">
+    <div class="kicker">情 境 探 索</div>
+    <h1>台北車站</h1>
+    <div class="en">TAIPEI MAIN STATION</div>
+    <div class="years"><b>2026</b> 黃昏的車站大廳　⇄　<b>2126</b> 淹水的百年之後</div>
+    <div id="startBtn">點 擊 進 站</div>
+    <div class="keys">
+      <span>W A S D</span> 移動 <span>滑鼠</span> 環顧 <span>T</span> 切換年代 <span>E</span> 互動<br>
+      從站前廣場走進大廳、售票區與月台，收集散落在兩個年代的 6 段記憶。
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ============================================================
+   台北車站 2026/2126 — 原創情境探索
+   場景依公開照片與建築資料重建：南門廣場立面、大廳天窗與
+   黑白幾何地磚、西側售票區、地下島式月台。
+   全部紋理與幾何程序生成，無外部素材。
+   ============================================================ */
+const params = new URLSearchParams(location.search);
+const SHOT = params.get('shot');           // plaza|hall|ticket|platform|future|futurePlatform
+const isTouch = matchMedia('(pointer:coarse)').matches;
+
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.24;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xe8b48a, 0.0038);
+const camera = new THREE.PerspectiveCamera(66, innerWidth/innerHeight, 0.1, 900);
+
+/* ---------- seeded random ---------- */
+let seed = 20261213;
+const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+const rr = (a,b) => a + rnd()*(b-a);
+const pick = arr => arr[Math.floor(rnd()*arr.length)];
+
+/* ============================================================
+   程序紋理
+   ============================================================ */
+function makeTex(w,h,draw,rx=1,ry=1){
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry);
+  t.anisotropy=8; t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+function speckle(g,w,h,n,cols,aMin=.04,aMax=.16,sMax=3){
+  for(let i=0;i<n;i++){ g.globalAlpha=rr(aMin,aMax); g.fillStyle=pick(cols);
+    g.fillRect(rnd()*w, rnd()*h, rr(1,sMax), rr(1,sMax)); }
+  g.globalAlpha=1;
+}
+function stains(g,w,h,n,col){
+  for(let i=0;i<n;i++){ const x=rnd()*w,y=rnd()*h,r=rr(20,110);
+    const gr=g.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
+}
+/* 米棕石材格磚（立面） */
+const stoneTex = makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#bfa98f'; g.fillRect(0,0,w,h);
+  const tw=128,th=64;
+  for(let y=0;y<h/th;y++)for(let x=0;x<w/tw;x++){
+    const v=rr(-14,14);
+    g.fillStyle=`rgb(${191+v},${169+v},${143+v})`;
+    g.fillRect(x*tw+2,y*th+2,tw-4,th-4);
+    g.fillStyle='rgba(255,240,220,.10)'; g.fillRect(x*tw+2,y*th+2,tw-4,3);
+  }
+  speckle(g,w,h,5200,['#8a725c','#c4ab8f','#77604c','#d8c2a4'],.05,.18,2.4);
+  stains(g,w,h,10,'rgba(70,52,36,.16)');
+},6,3);
+/* 棕色花崗岩拼貼（大廳牆） */
+const graniteTex = makeTex(512,512,(g,w,h)=>{
+  const cols=['#7d5a40','#8f6a4a','#6e4e36','#9a7654','#75543c','#86644a'];
+  const s=128;
+  for(let y=0;y<h/s;y++)for(let x=0;x<w/s;x++){ g.fillStyle=pick(cols); g.fillRect(x*s,y*s,s,s); }
+  speckle(g,w,h,9000,['#5d4030','#a9835f','#c9a87c','#4c3426'],.06,.2,2);
+  g.strokeStyle='rgba(40,26,18,.55)'; g.lineWidth=3;
+  for(let i=0;i<=4;i++){ g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();
+    g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke(); }
+},4,2);
+/* 混凝土 */
+const concTex = makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#9b968d'; g.fillRect(0,0,w,h);
+  speckle(g,w,h,7000,['#86817a','#ada89f','#76726a','#bab4a9'],.05,.16,2.6);
+  stains(g,w,h,14,'rgba(60,58,52,.15)');
+  g.strokeStyle='rgba(70,68,62,.5)'; g.lineWidth=2;
+  g.strokeRect(1,1,w-2,h-2);
+},3,3);
+/* 大廳黑白幾何地磚（菱形） */
+const hallFloorTex = makeTex(1024,1024,(g,w,h)=>{
+  g.fillStyle='#dcd8cf'; g.fillRect(0,0,w,h);
+  const s=w/4;
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    if((x+y)%2===0){ g.fillStyle='#26272c';
+      g.beginPath(); g.moveTo(x*s+s/2,y*s); g.lineTo(x*s+s,y*s+s/2);
+      g.lineTo(x*s+s/2,y*s+s); g.lineTo(x*s,y*s+s/2); g.closePath(); g.fill(); }
+  }
+  g.strokeStyle='rgba(90,90,96,.55)'; g.lineWidth=2;
+  for(let i=0;i<=8;i++){ g.beginPath();g.moveTo(i*s/2,0);g.lineTo(i*s/2,h);g.stroke();
+    g.beginPath();g.moveTo(0,i*s/2);g.lineTo(w,i*s/2);g.stroke(); }
+  speckle(g,w,h,2600,['#cfccc4','#3a3b40','#f4f2ec'],.03,.09,2);
+},7,4);
+/* 廣場地磚（淺灰+紅棕棋盤） */
+const plazaTex = makeTex(512,512,(g,w,h)=>{
+  const s=128;
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    g.fillStyle=(x+y)%2? '#c9b299':'#e4d8c4'; g.fillRect(x*s,y*s,s,s);
+    g.fillStyle='rgba(120,70,50,.10)'; if((x+y)%2) g.fillRect(x*s,y*s,s,s);
+  }
+  g.strokeStyle='rgba(80,66,54,.6)'; g.lineWidth=3;
+  for(let i=0;i<=4;i++){ g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();
+    g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke(); }
+  speckle(g,w,h,5200,['#8f7c68','#d8cbb6','#6f5c4a'],.05,.15,2.4);
+  stains(g,w,h,8,'rgba(70,54,40,.14)');
+},42,21);
+/* 月台地磚 */
+const platTex = makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#b7b0a2'; g.fillRect(0,0,w,h);
+  const s=128;
+  g.strokeStyle='rgba(96,90,78,.65)'; g.lineWidth=3;
+  for(let i=0;i<=4;i++){ g.beginPath();g.moveTo(i*s,0);g.lineTo(i*s,h);g.stroke();
+    g.beginPath();g.moveTo(0,i*s);g.lineTo(w,i*s);g.stroke(); }
+  speckle(g,w,h,6000,['#9d9688','#cbc4b4','#847d6e'],.05,.15,2.4);
+  stains(g,w,h,12,'rgba(66,60,48,.16)');
+},36,6);
+/* 道碴 */
+const ballastTex = makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#4c4741'; g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){ const x=rnd()*w,y=rnd()*h,r=rr(3,10);
+    g.fillStyle=pick(['#5d574f','#6b645a','#3f3b36','#7a7266','#554e45']);
+    g.beginPath(); g.ellipse(x,y,r,r*rr(.55,.9),rnd()*3,0,7); g.fill();
+    g.fillStyle='rgba(255,245,230,.10)';
+    g.beginPath(); g.ellipse(x-r*.3,y-r*.3,r*.45,r*.3,0,0,7); g.fill(); }
+},20,3);
+/* 格柵窗（立面高窗/方格窗） */
+function latticeTex(cols,rows,glass){
+  return makeTex(512,512,(g,w,h)=>{
+    g.fillStyle='#97836c'; g.fillRect(0,0,w,h);
+    const cw=w/cols, ch=h/rows;
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+      const v=rr(-12,26);
+      g.fillStyle=`rgb(${glass[0]+v},${glass[1]+v},${glass[2]+v})`;
+      g.fillRect(x*cw+3,y*ch+3,cw-6,ch-6);
+      if(rnd()<.05){ g.fillStyle='rgba(255,196,120,.75)';
+        g.fillRect(x*cw+3,y*ch+3,cw-6,ch-6); }
+      g.fillStyle='rgba(255,255,255,.10)';
+      g.fillRect(x*cw+3,y*ch+3,cw-6,4);
+    }
+    g.strokeStyle='#a89177'; g.lineWidth=9;
+    for(let i=0;i<=cols;i++){ g.beginPath();g.moveTo(i*cw,0);g.lineTo(i*cw,h);g.stroke(); }
+    for(let i=0;i<=rows;i++){ g.beginPath();g.moveTo(0,i*ch);g.lineTo(w,i*ch);g.stroke(); }
+  });
+}
+const tallWinTex = latticeTex(5,14,[66,74,84]);
+const gridWinTex = latticeTex(12,6,[70,78,88]);
+/* 上層辦公窗牆（石框+窗） */
+const officeTex = makeTex(1024,512,(g,w,h)=>{
+  g.fillStyle='#a8937c'; g.fillRect(0,0,w,h);
+  speckle(g,w,h,4200,['#8f7a64','#bfa98e','#7c6852'],.05,.14,2.4);
+  const cols=12,rows=4,cw=w/cols,ch=h/rows;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const px=x*cw+cw*.22, py=y*ch+ch*.16, pw=cw*.56, ph=ch*.68;
+    g.fillStyle='#8a755e'; g.fillRect(px-7,py-7,pw+14,ph+14);
+    g.fillStyle='#c2ab8e'; g.fillRect(px-7,py-7,pw+14,5);
+    const lit=rnd()<.14, v=rr(-8,20);
+    g.fillStyle=lit? `rgb(${238+v},${196+v},${128})` : `rgb(${44+v},${46+v},${52+v})`;
+    g.fillRect(px,py,pw,ph);
+    g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(px,py,pw,ph*.28);
+    g.strokeStyle='rgba(60,48,36,.8)'; g.lineWidth=3; g.strokeRect(px,py,pw,ph);
+    g.beginPath(); g.moveTo(px+pw/2,py); g.lineTo(px+pw/2,py+ph); g.stroke();
+  }
+},3,1);
+/* 屋瓦 */
+const roofTex = makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#4e5a54'; g.fillRect(0,0,w,h);
+  const s=42;
+  for(let y=0;y<h/s+1;y++)for(let x=0;x<w/s+1;x++){
+    const v=rr(-12,14);
+    g.fillStyle=`rgb(${78+v},${92+v},${84+v})`;
+    g.beginPath(); g.arc(x*s+(y%2?s/2:0), y*s, s*.52, 0, Math.PI); g.fill();
+    g.strokeStyle='rgba(28,34,30,.6)'; g.lineWidth=2; g.stroke();
+  }
+  speckle(g,w,h,2400,['#3c4741','#67766c','#2f3833'],.06,.16,2.4);
+},10,4);
+/* 鏽蝕金屬 */
+const rustTex = makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#7a6a5c'; g.fillRect(0,0,w,h);
+  stains(g,w,h,46,'rgba(122,66,32,.4)');
+  stains(g,w,h,30,'rgba(84,44,24,.45)');
+  speckle(g,w,h,7000,['#8a4f28','#5f3a22','#9c6a3e','#6e5a48'],.08,.24,3);
+  for(let i=0;i<60;i++){ const x=rnd()*w; g.globalAlpha=rr(.1,.3); g.fillStyle='#6e3f22';
+    g.fillRect(x,rnd()*h*.5,rr(2,6),rr(40,220)); }
+  g.globalAlpha=1;
+},2,1);
+/* 葉簇 alpha */
+const leafTex = makeTex(256,256,(g,w,h)=>{
+  g.clearRect(0,0,w,h);
+  for(let i=0;i<420;i++){
+    const a=rnd()*Math.PI*2, d=Math.pow(rnd(),.6)*w*.46;
+    const x=w/2+Math.cos(a)*d, y=h/2+Math.sin(a)*d*.86;
+    g.save(); g.translate(x,y); g.rotate(rnd()*7);
+    g.fillStyle=pick(['#3d6034','#4c743e','#2f4f2a','#5d8a48','#6f9a52','#87a854']);
+    g.globalAlpha=rr(.75,1);
+    g.beginPath(); g.ellipse(0,0,rr(7,15),rr(3,6),0,0,7); g.fill(); g.restore();
+  }
+});
+leafTex.wrapS=leafTex.wrapT=THREE.ClampToEdgeWrapping;
+/* 草葉 alpha */
+const grassTex = makeTex(128,128,(g,w,h)=>{
+  g.clearRect(0,0,w,h);
+  for(let i=0;i<70;i++){ const x=rr(8,w-8), hh=rr(h*.45,h*.98), bend=rr(-22,22);
+    g.strokeStyle=pick(['#4c743e','#5d8a48','#3d6034','#7ba05a','#a8a05e']);
+    g.lineWidth=rr(2,4); g.beginPath(); g.moveTo(x,h);
+    g.quadraticCurveTo(x+bend*.3,h-hh*.6,x+bend,h-hh); g.stroke(); }
+});
+grassTex.wrapS=grassTex.wrapT=THREE.ClampToEdgeWrapping;
+/* 柔光點 */
+const glowTex = makeTex(128,128,(g,w,h)=>{
+  const gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,240,210,1)'); gr.addColorStop(.35,'rgba(255,205,140,.55)');
+  gr.addColorStop(1,'rgba(255,190,110,0)');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+});
+glowTex.wrapS=glowTex.wrapT=THREE.ClampToEdgeWrapping;
+/* 光束漸層 */
+const beamTex = makeTex(64,256,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'rgba(255,226,180,.85)'); gr.addColorStop(1,'rgba(255,226,180,0)');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+  const side=g.createLinearGradient(0,0,w,0);
+  side.addColorStop(0,'rgba(0,0,0,1)'); side.addColorStop(.5,'rgba(0,0,0,0)'); side.addColorStop(1,'rgba(0,0,0,1)');
+  g.globalCompositeOperation='destination-out'; g.fillStyle=side; g.fillRect(0,0,w,h);
+});
+beamTex.wrapS=beamTex.wrapT=THREE.ClampToEdgeWrapping;
+
+/* ---------- 招牌 / 海報紋理 ---------- */
+function signTex(main,sub,bg,fg,accent,w=1024,h=256,logo=false){
+  const t=makeTex(w,h,(g)=>{
+    g.fillStyle=bg; g.fillRect(0,0,w,h);
+    if(accent){ g.fillStyle=accent; g.fillRect(0,h-14,w,14); }
+    g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle';
+    let x=w/2;
+    if(logo){ x=w/2+70;
+      g.strokeStyle=fg; g.lineWidth=10;
+      g.beginPath(); g.arc(120,h/2,62,0,7); g.stroke();
+      g.beginPath(); g.arc(120,h/2,34,Math.PI,0); g.stroke();
+      g.beginPath(); g.moveTo(58,h/2+18); g.lineTo(182,h/2+18); g.stroke();
+      g.beginPath(); g.moveTo(74,h/2+42); g.lineTo(166,h/2+42); g.stroke();
+    }
+    g.font=`900 ${sub? h*.44 : h*.52}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+    g.fillText(main,x,sub? h*.38 : h*.52);
+    if(sub){ g.font=`600 ${h*.17}px Arial,sans-serif`;
+      g.globalAlpha=.92; g.fillText(sub,x,h*.76); g.globalAlpha=1; }
+  });
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; return t;
+}
+function posterTex(kind){
+  const t=makeTex(512,720,(g,w,h)=>{
+    const pals={bento:['#f4e3c2','#b33a26','#31456b'],tea:['#dce8d8','#3f6b4f','#20382c'],
+      travel:['#f7c98a','#c25e3a','#274b63'],coffee:['#e8dcc8','#6b4630','#2e2018'],
+      festival:['#2c3550','#e8a34c','#f2e3c2'],noodle:['#f2e0bc','#a83226','#402a1c']};
+    const [bg,main,ink]=pals[kind]||pals.travel;
+    g.fillStyle=bg; g.fillRect(0,0,w,h);
+    const gr=g.createLinearGradient(0,0,0,h*.62);
+    gr.addColorStop(0,'rgba(255,255,255,.35)'); gr.addColorStop(1,'rgba(0,0,0,.12)');
+    g.fillStyle=gr; g.fillRect(0,0,w,h*.62);
+    g.fillStyle=main; g.beginPath(); g.arc(w/2,h*.3,w*.27,0,7); g.fill();
+    g.fillStyle=bg; g.beginPath(); g.arc(w/2,h*.3,w*.2,0,7); g.fill();
+    g.fillStyle=main;
+    if(kind==='bento'||kind==='noodle'){ g.beginPath(); g.ellipse(w/2,h*.32,w*.17,h*.07,0,0,Math.PI); g.fill();
+      g.fillRect(w/2-w*.17,h*.3,w*.34,8); }
+    else if(kind==='tea'){ g.fillRect(w/2-46,h*.2,92,120);
+      g.beginPath(); g.arc(w/2+62,h*.28,30,-1.2,1.2); g.lineWidth=12; g.strokeStyle=main; g.stroke(); }
+    else if(kind==='coffee'){ g.fillRect(w/2-52,h*.22,104,96);
+      g.beginPath(); g.arc(w/2+66,h*.29,28,-1.2,1.2); g.lineWidth=11; g.strokeStyle=main; g.stroke(); }
+    else { g.beginPath(); g.moveTo(w*.24,h*.42); g.lineTo(w*.44,h*.18); g.lineTo(w*.58,h*.34);
+      g.lineTo(w*.68,h*.22); g.lineTo(w*.8,h*.42); g.closePath(); g.fill(); }
+    g.fillStyle=ink; g.textAlign='center';
+    const titles={bento:'鐵路便當',tea:'高山茶',travel:'環島之旅',coffee:'站前咖啡',festival:'燈會在台北',noodle:'牛肉麵'};
+    const subs={bento:'TAIWAN RAILWAY BENTO',tea:'HIGH MOUNTAIN TEA',travel:'AROUND THE ISLAND',
+      coffee:'STATION COFFEE',festival:'TAIPEI LANTERN FESTIVAL',noodle:'BEEF NOODLES'};
+    g.font='900 74px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    g.fillText(titles[kind]||'',w/2,h*.72);
+    g.font='600 25px Arial'; g.globalAlpha=.8; g.fillText(subs[kind]||'',w/2,h*.8); g.globalAlpha=1;
+    g.fillStyle=main; g.fillRect(w*.18,h*.86,w*.64,7);
+  });
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; return t;
+}
+const departTex = (()=>{ const t=makeTex(1536,512,(g,w,h)=>{
+  g.fillStyle='#14100a'; g.fillRect(0,0,w,h);
+  g.fillStyle='#3a2c14'; g.fillRect(0,0,w,74);
+  g.fillStyle='#ffcf7d'; g.font='800 42px "Noto Sans TC",sans-serif'; g.textAlign='left';
+  g.fillText('列車資訊  DEPARTURES',36,52);
+  g.textAlign='right'; g.fillText('17:42',w-36,52);
+  const rows=[['自強號','基隆','17:48','3B','準點'],['區間車','新竹','17:53','3A','準點'],
+    ['普悠瑪','花蓮','18:02','4B','準點'],['自強號','高雄','18:05','3A','準點'],
+    ['區間快','台中','18:11','3B','晚 3 分'],['太魯閣','台東','18:20','4B','準點']];
+  g.font='700 40px "Noto Sans TC",sans-serif';
+  rows.forEach((r,i)=>{ const y=138+i*62;
+    g.fillStyle=i%2?'rgba(255,190,100,.06)':'transparent'; g.fillRect(0,y-44,w,58);
+    g.fillStyle='#ffb45e'; g.textAlign='left'; g.fillText(r[0],40,y);
+    g.fillStyle='#ffe9c4'; g.fillText(r[1],300,y);
+    g.fillText(r[2],560,y); g.fillStyle='#9fd0ff'; g.fillText(r[3],830,y);
+    g.fillStyle=r[4]==='準點'?'#8fe3a8':'#ff9a7d'; g.fillText(r[4],1080,y); });
+}); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; return t; })();
+const clockTex = (()=>{ const t=makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#f6f1e4'; g.beginPath(); g.arc(256,256,248,0,7); g.fill();
+  g.strokeStyle='#2c2c30'; g.lineWidth=14; g.beginPath(); g.arc(256,256,240,0,7); g.stroke();
+  for(let i=0;i<60;i++){ const a=i/60*Math.PI*2, big=i%5===0;
+    g.strokeStyle='#2c2c30'; g.lineWidth=big?10:4;
+    g.beginPath();
+    g.moveTo(256+Math.cos(a)*(big?196:212),256+Math.sin(a)*(big?196:212));
+    g.lineTo(256+Math.cos(a)*228,256+Math.sin(a)*228); g.stroke(); }
+  g.fillStyle='#31456b'; g.font='800 34px "Noto Sans TC",sans-serif'; g.textAlign='center';
+  g.fillText('台北車站',256,168);
+}); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; return t; })();
+
+/* ---------- 材質 ---------- */
+const M = {
+  stone:  new THREE.MeshStandardMaterial({map:stoneTex,bumpMap:stoneTex,bumpScale:.6,roughness:.86}),
+  granite:new THREE.MeshStandardMaterial({map:graniteTex,bumpMap:graniteTex,bumpScale:.4,roughness:.55}),
+  conc:   new THREE.MeshStandardMaterial({map:concTex,bumpMap:concTex,bumpScale:.5,roughness:.92}),
+  concDark:new THREE.MeshStandardMaterial({color:0x5d5a54,map:concTex,roughness:.95}),
+  hallFloor:new THREE.MeshPhysicalMaterial({map:hallFloorTex,roughness:.26,metalness:.03,clearcoat:.45,clearcoatRoughness:.3}),
+  plaza:  new THREE.MeshStandardMaterial({map:plazaTex,bumpMap:plazaTex,bumpScale:.35,roughness:.7}),
+  plat:   new THREE.MeshStandardMaterial({map:platTex,bumpMap:platTex,bumpScale:.3,roughness:.8}),
+  ballast:new THREE.MeshStandardMaterial({map:ballastTex,bumpMap:ballastTex,bumpScale:1.2,roughness:1}),
+  roof:   new THREE.MeshStandardMaterial({map:roofTex,bumpMap:roofTex,bumpScale:.8,roughness:.85}),
+  steel:  new THREE.MeshStandardMaterial({color:0x8b9299,metalness:.85,roughness:.38}),
+  steelDark:new THREE.MeshStandardMaterial({color:0x3c4147,metalness:.8,roughness:.45}),
+  rail:   new THREE.MeshStandardMaterial({color:0xb9c0c6,metalness:.95,roughness:.22}),
+  bronze: new THREE.MeshStandardMaterial({color:0x5a4230,metalness:.65,roughness:.42}),
+  gold:   new THREE.MeshStandardMaterial({color:0xc9a24e,metalness:.8,roughness:.32,emissive:0x664a12,emissiveIntensity:.35}),
+  glass:  new THREE.MeshPhysicalMaterial({color:0xbfe0ea,transparent:true,opacity:.32,roughness:.08,metalness:.1,side:THREE.DoubleSide}),
+  glassWarm:new THREE.MeshStandardMaterial({color:0xffc98a,emissive:0xff9e4a,emissiveIntensity:1.5,roughness:.4}),
+  lampGlow:new THREE.MeshStandardMaterial({color:0xfff2d8,emissive:0xffd9a0,emissiveIntensity:2.6}),
+  fluor:  new THREE.MeshStandardMaterial({color:0xeaf2ff,emissive:0xcfe2ff,emissiveIntensity:2.2}),
+  wood:   new THREE.MeshStandardMaterial({color:0x8a6544,roughness:.8}),
+  woodDark:new THREE.MeshStandardMaterial({color:0x5f4230,roughness:.85}),
+  redRoof:new THREE.MeshStandardMaterial({color:0x8a4a3c,roughness:.75}),
+  hedge:  new THREE.MeshStandardMaterial({color:0x3e6238,roughness:1,flatShading:true}),
+  trunk:  new THREE.MeshStandardMaterial({color:0x5c4632,roughness:1}),
+  yellow: new THREE.MeshStandardMaterial({color:0xf2c230,roughness:.7}),
+  white:  new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.6}),
+  black:  new THREE.MeshStandardMaterial({color:0x1c1d20,roughness:.7}),
+  rust:   new THREE.MeshStandardMaterial({map:rustTex,bumpMap:rustTex,bumpScale:.8,roughness:.95}),
+  moss:   new THREE.MeshStandardMaterial({color:0x49663c,roughness:1}),
+};
+function signMat(tex,glow=0){
+  return new THREE.MeshStandardMaterial({map:tex,roughness:.55,
+    emissive:0xffffff,emissiveMap:tex,emissiveIntensity:glow});
+}
+
+/* ---------- 建構 helpers ---------- */
+const world=new THREE.Group(); scene.add(world);
+const g2026=new THREE.Group(), g2126=new THREE.Group();
+world.add(g2026,g2126); g2126.visible=false;
+const colliders=[];   // {x1,x2,z1,z2}
+function collide(x,z,hw,hd){ colliders.push({x1:x-hw,x2:x+hw,z1:z-hd,z2:z+hd}); }
+function B(w,h,d,mat,x,y,z,o={}){
+  const geo=o.round? new RoundedBoxGeometry(w,h,d,3,Math.min(.09,h/2.2,d/2.2))
+                    : new THREE.BoxGeometry(w,h,d);
+  const m=new THREE.Mesh(geo,mat);
+  m.position.set(x,y,z);
+  if(o.ry)m.rotation.y=o.ry; if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
+  m.castShadow=o.cast!==false; m.receiveShadow=o.recv!==false;
+  (o.parent||world).add(m); return m;
+}
+function Cyl(rt,rb,h,mat,x,y,z,o={}){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,o.seg||18),mat);
+  m.position.set(x,y,z);
+  if(o.ry)m.rotation.y=o.ry; if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
+  m.castShadow=o.cast!==false; m.receiveShadow=true;
+  (o.parent||world).add(m); return m;
+}
+function Plane(w,h,mat,x,y,z,o={}){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+  m.position.set(x,y,z);
+  if(o.ry)m.rotation.y=o.ry; if(o.rx)m.rotation.x=o.rx; if(o.rz)m.rotation.z=o.rz;
+  m.castShadow=!!o.cast; m.receiveShadow=o.recv!==false;
+  (o.parent||world).add(m); return m;
+}
+function tube(a,b,r,mat,parent){
+  const d=new THREE.Vector3().subVectors(b,a), len=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),mat);
+  m.position.copy(a).addScaledVector(d,.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  m.castShadow=true; (parent||world).add(m); return m;
+}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function glowSprite(x,y,z,s,parent,opacity=.8){
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,
+    opacity,depthWrite:false,blending:THREE.AdditiveBlending}));
+  sp.position.set(x,y,z); sp.scale.set(s,s,1); (parent||world).add(sp); return sp;
+}
+
+/* ---------- 天空與光 ---------- */
+const skyUni={ uMix:{value:0}, uSunDir:{value:V3(-.62,.30,.42).normalize()} };
+const sky=new THREE.Mesh(new THREE.SphereGeometry(760,32,18),new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyUni,
+  vertexShader:`varying vec3 vDir; void main(){ vDir=normalize(position);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`varying vec3 vDir; uniform float uMix; uniform vec3 uSunDir;
+    void main(){
+      float h=clamp(vDir.y,-.08,1.0);
+      vec3 top=mix(vec3(.30,.42,.66),vec3(.36,.52,.58),uMix);
+      vec3 mid=mix(vec3(.96,.62,.42),vec3(.72,.76,.70),uMix);
+      vec3 hor=mix(vec3(1.0,.72,.44),vec3(.88,.86,.74),uMix);
+      vec3 col=mix(hor,mid,smoothstep(0.0,.16,h));
+      col=mix(col,top,smoothstep(.12,.62,h));
+      float s=max(dot(vDir,uSunDir),0.0);
+      col+=vec3(1.0,.55,.24)*pow(s,18.0)*.55*(1.0-uMix*.55);
+      col+=vec3(1.0,.78,.5)*pow(s,220.0)*2.4*(1.0-uMix*.5);
+      col+=vec3(1.0,.9,.75)*smoothstep(.9993,.9997,s)*6.0*(1.0-uMix*.6);
+      float cloud=sin(vDir.x*22.0+vDir.y*46.0)*sin(vDir.z*17.0-vDir.y*30.0);
+      col+=vec3(1.0,.72,.55)*smoothstep(.55,.95,cloud)*.10*smoothstep(.5,.08,h);
+      gl_FragColor=vec4(col,1.0);
+    }`
+}));
+scene.add(sky);
+
+const sun=new THREE.DirectionalLight(0xffb877,3.8);
+sun.position.set(-95,46,64); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-78; sun.shadow.camera.right=78;
+sun.shadow.camera.top=78; sun.shadow.camera.bottom=-78;
+sun.shadow.camera.near=10; sun.shadow.camera.far=320;
+sun.shadow.bias=-0.0006; sun.shadow.normalBias=.05;
+scene.add(sun,sun.target);
+const hemi=new THREE.HemisphereLight(0xcfe0ff,0x9a7a5c,.95); scene.add(hemi);
+const hallGlow=new THREE.PointLight(0xffc98a,520,95,1.9); hallGlow.position.set(0,17,16); scene.add(hallGlow);
+const platGlow=new THREE.PointLight(0xd8e8ff,650,80,1.9); platGlow.position.set(0,7.5,-13); scene.add(platGlow);
+const ticketGlow=new THREE.PointLight(0xffd9a0,300,55,1.9); ticketGlow.position.set(-46,8,16); scene.add(ticketGlow);
+
+/* 光束 */
+const beams=new THREE.Group(); world.add(beams);
+function beam(x,y,z,w,len,rz,ry=0,op=.16){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,len),
+    new THREE.MeshBasicMaterial({map:beamTex,transparent:true,opacity:op,
+      depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));
+  m.position.set(x,y,z); m.rotation.set(0,ry,rz); beams.add(m); return m;
+}
+/* 塵埃 */
+function makeDust(n,box,size,op){
+  const pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){ pos[i*3]=rr(box[0],box[1]); pos[i*3+1]=rr(box[2],box[3]); pos[i*3+2]=rr(box[4],box[5]); }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({map:glowTex,size,transparent:true,
+    opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,color:0xffe2b8}));
+  world.add(pts); return pts;
+}
+const dustHall=makeDust(900,[-58,58,.4,20,-4,32],.14,.5);
+const dustPlat=makeDust(350,[-58,58,.4,7,-19,-6],.11,.35);
+
+/* ============================================================
+   樹木 / 植栽
+   ============================================================ */
+const leafMat=new THREE.MeshStandardMaterial({map:leafTex,alphaTest:.32,side:THREE.DoubleSide,roughness:1});
+function makeTree(x,z,s=1,parent=world,lean=0){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.z=lean; parent.add(g);
+  let p=V3(0,0,0);
+  for(let i=0;i<4;i++){ const np=V3(p.x+rr(-.35,.35)*s,p.y+1.5*s,p.z+rr(-.35,.35)*s);
+    tube(p,np,.34*s*(1-i*.17),M.trunk,g); p=np; }
+  for(let i=0;i<6;i++){ const a=i/6*Math.PI*2+rr(-.4,.4);
+    tube(p,V3(p.x+Math.cos(a)*rr(1.6,2.6)*s,p.y+rr(1,2)*s,p.z+Math.sin(a)*rr(1.6,2.6)*s),.13*s,M.trunk,g); }
+  const cy=p.y+2.1*s;
+  for(let i=0;i<9;i++){
+    const a=rnd()*Math.PI*2, d=rr(0,2.3)*s;
+    const m=Plane(rr(3.4,5.2)*s,rr(2.6,3.8)*s,leafMat,
+      Math.cos(a)*d,cy+rr(-.7,1.1)*s,Math.sin(a)*d,{parent:g,ry:rnd()*Math.PI,cast:true});
+    m.rotation.x=rr(-.35,.35);
+  }
+  const blob=new THREE.Mesh(new THREE.IcosahedronGeometry(2.5*s,2),
+    new THREE.MeshStandardMaterial({color:0x46683c,roughness:1,flatShading:true}));
+  blob.position.y=cy; blob.scale.y=.72; blob.castShadow=true; g.add(blob);
+  collide(x,z,.55*s,.55*s);
+  return g;
+}
+function hedge(x,z,w,d,parent=world){
+  B(w,.55,d,M.concDark,x,.27,z,{parent});
+  const h=B(w-.25,.55,d-.25,M.hedge,x,.78,z,{parent,round:true});
+  for(let i=0;i<Math.floor(w*d*.38);i++)
+    Plane(rr(.8,1.4),rr(.6,1),leafMat,x+rr(-w/2+.4,w/2-.4),rr(.8,1.12),z+rr(-d/2+.3,d/2-.3),
+      {parent,ry:rnd()*Math.PI});
+  collide(x,z,w/2,d/2); return h;
+}
+function lanternLamp(x,z,parent=world){
+  Cyl(.07,.1,4.6,M.black,x,2.3,z,{parent});
+  B(.9,.12,.12,M.black,x,4.55,z,{parent});
+  [-.38,.38].forEach(dx=>{
+    B(.34,.46,.34,M.lampGlow,x+dx,4.22,z,{parent,cast:false});
+    B(.44,.08,.44,M.black,x+dx,4.5,z,{parent});
+    glowSprite(x+dx,4.22,z,2.4,parent,.5);
+  });
+  collide(x,z,.22,.22);
+}
+
+/* ============================================================
+   站前廣場 + 南門立面
+   ============================================================ */
+{
+  const plaza=Plane(190,40,M.plaza,0,0,52,{rx:-Math.PI/2}); plaza.receiveShadow=true;
+  Plane(220,15,new THREE.MeshStandardMaterial({color:0x3d3f44,map:concTex,roughness:.95}),0,-.02,72,{rx:-Math.PI/2});
+  for(let x=-84;x<88;x+=8) Plane(3.6,.32,M.white,x,.01,72,{rx:-Math.PI/2,cast:false});
+  /* 立面牆體（入口開口 x=-20,0,20 寬10） */
+  const segs=[[-64,-25],[-15,-5],[5,15],[25,64]];
+  segs.forEach(([a,b])=>{ const w=b-a,cx=(a+b)/2;
+    const st=stoneTex.clone(); st.repeat.set(w/7,2); st.needsUpdate=true;
+    B(w,11,1.4,new THREE.MeshStandardMaterial({map:st,bumpMap:st,bumpScale:.4,roughness:.86}),cx,5.5,34);
+    const tw=Plane(w-2.6,8.8,new THREE.MeshStandardMaterial({map:tallWinTex,roughness:.35,
+      emissive:0xffb066,emissiveMap:tallWinTex,emissiveIntensity:.28}),cx,5.4,34.75,{cast:false});
+    tw.material.map=tallWinTex.clone(); tw.material.map.repeat.set(Math.max(1,w/4.5),2); tw.material.map.needsUpdate=true;
+    tw.material.emissiveMap=tw.material.map;
+    collide(cx,34,w/2,.9);
+  });
+  { const st=stoneTex.clone(); st.repeat.set(18,2.4); st.needsUpdate=true;
+    B(128,15,1.4,new THREE.MeshStandardMaterial({map:st,bumpMap:st,bumpScale:.4,roughness:.86}),0,18.5,34); }
+  /* 上層兩帶格柵窗 */
+  [[21.6,4.6],[13.4,3.6]].forEach(([y,h])=>{
+    const t=gridWinTex.clone(); t.repeat.set(12,1); t.needsUpdate=true;
+    Plane(124,h,new THREE.MeshStandardMaterial({map:t,roughness:.4,
+      emissive:0xffc98a,emissiveMap:t,emissiveIntensity:.22}),0,y,34.75,{cast:false});
+  });
+  /* 藍色站名招牌 */
+  const nameTex=(()=>{ const t=makeTex(2048,320,(g,w,h)=>{
+    g.clearRect(0,0,w,h); g.fillStyle='#1d3f9e'; g.strokeStyle='#1d3f9e';
+    g.lineWidth=17; g.beginPath(); g.arc(215,112,82,0,7); g.stroke();
+    g.beginPath(); g.arc(215,112,44,Math.PI,0); g.stroke();
+    g.beginPath(); g.moveTo(133,136); g.lineTo(297,136); g.stroke();
+    g.beginPath(); g.moveTo(155,168); g.lineTo(275,168); g.stroke();
+    g.textAlign='center';
+    g.font='900 138px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    g.fillText('台 北 車 站',w/2+130,158);
+    g.font='800 62px Arial'; g.fillText('T A I P E I   M A I N   S T A T I O N',w/2+130,262);
+  }); t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; return t; })();
+  Plane(40,6.2,new THREE.MeshStandardMaterial({map:nameTex,transparent:true,roughness:.5,
+    emissive:0x2244aa,emissiveMap:nameTex,emissiveIntensity:.35}),0,17.2,35.6,{cast:false});
+  /* 深出簷 + 牛腿 + 屋頂 */
+  B(134,1.1,5.4,M.conc,0,26.4,35.4);
+  for(let x=-60;x<=60;x+=12) B(1.4,2.2,3.6,M.concDark,x,24.9,35.6);
+  for(let x=-64;x<=64;x+=8) Cyl(.035,.035,1.1,M.steelDark,x,27.5,37.8,{cast:false});
+  tube(V3(-64,28.05,37.8),V3(64,28.05,37.8),.04,M.steelDark);
+  const roofF=B(132,.5,26,M.roof,0,31.5,24,{rx:.42});
+  const roofB=B(132,.5,26,M.roof,0,31.5,2,{rx:-.42});
+  B(96,1,3.2,M.roof,0,36.6,13);
+  [-58,58].forEach(x=>{ /* 屋角梅花浮雕 */
+    const d=Cyl(1.5,1.5,.4,M.stone,x,27.6,35.2,{rx:Math.PI/2,seg:24});
+    for(let i=0;i<5;i++){ const a=i/5*Math.PI*2;
+      const p=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),M.stone);
+      p.position.set(x+Math.cos(a)*.72,27.6+Math.sin(a)*.72,35.5); world.add(p); }
+  });
+  /* 入口：紅棕雨庇 + 綠牌 + 玻璃門 */
+  [-20,0,20].forEach((x,i)=>{
+    B(12.6,.55,4.6,M.white,x,6.35,36.1);
+    const hip=new THREE.Mesh(new THREE.CylinderGeometry(2.6,5.4,1.9,4),M.redRoof);
+    hip.position.set(x,7.55,36.1); hip.rotation.y=Math.PI/4; hip.scale.set(1.55,1,.62);
+    hip.castShadow=true; world.add(hip);
+    Plane(9.6,1.05,signMat(signTex(`南 ${i+1}  台北車站`,`SOUTH ${i+1}`,'#14532d','#eaffea',null,1024,128),.55),
+      x,5.55,34.8,{cast:false});
+    [-4.2,4.2].forEach(dx=>Plane(1.7,4.6,M.glass,x+dx,2.3,34.2,{cast:false}));
+    B(11,.14,.3,M.lampGlow,x,6.02,38.2,{cast:false}); glowSprite(x,3.4,35.6,5.5,world,.2);
+  });
+  for(let x=-60;x<=60;x+=12) B(1.1,24.6,1.1,M.stone,x,12.3,34.9);
+  [11,15.4,19.4,24.2].forEach(y=>B(128,.55,1.5,M.stone,0,y,34.85));
+  /* 廣告燈箱 */
+  [[-33,'bento'],[-47,'tea'],[33,'noodle'],[47,'festival']].forEach(([x,k])=>{
+    B(4.6,5.6,.35,M.bronze,x,2.9,34.95);
+    Plane(4.1,5.1,signMat(posterTex(k),.75),x,2.9,35.16,{cast:false});
+  });
+  /* 玻璃磚柱 + 植栽 + 燈籠路燈 */
+  [-34,34].forEach(x=>{
+    B(2.2,1.6,2.2,M.concDark,x,.8,45);
+    const gp=B(1.5,8.6,1.5,new THREE.MeshStandardMaterial({map:gridWinTex,roughness:.3,
+      emissive:0xbfd8e8,emissiveMap:gridWinTex,emissiveIntensity:.5}),x,5.9,45);
+    B(1.9,.5,1.9,M.concDark,x,10.4,45); collide(x,45,1.2,1.2);
+    glowSprite(x,6,45,6,world,.3);
+  });
+  hedge(-46,45,15,3.4); hedge(46,45,15,3.4); hedge(-13,47,11,3); hedge(13,47,11,3);
+  [[-27,42],[27,42],[-52,52],[52,52],[-8,56],[8,56]].forEach(([x,z])=>lanternLamp(x,z));
+  makeTree(-60,50,1.25); makeTree(60,50,1.15); makeTree(-40,58,1); makeTree(40,58,1.05);
+  /* 捷運入口（東側廣場） */
+  {
+    const g=new THREE.Group(); g.position.set(52,0,40); world.add(g);
+    B(10,.5,6,M.steelDark,0,4.6,0,{parent:g,round:true});
+    [-4.4,4.4].forEach(x=>Cyl(.16,.16,4.6,M.steel,x,2.3,2.4,{parent:g}));
+    Plane(9,1.5,signMat(signTex('捷運 台北車站','TAIPEI MAIN STATION  R10 · BL12','#0b3d91','#ffffff','#e8b23a',1400,220),.8),
+      0,3.55,3.06,{parent:g,cast:false});
+    B(8,.25,4.6,M.concDark,0,.12,0,{parent:g});
+    for(let i=0;i<5;i++) B(7,.22,.8,M.conc,0,-.3-i*.34,-.6-i*.8,{parent:g});
+    collide(52,40,5,3);
+  }
+  /* 公車站牌 + 計程車 + 公車 */
+  Cyl(.06,.06,3.4,M.steel,-46,1.7,60);
+  Plane(1.5,2.1,signMat(signTex('公車','BUS  忠孝西路','#14532d','#fff',null,384,512),.4),-46,3.1,60,{ry:.3});
+  function taxi(x,z,ry){
+    const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; g2026.add(g);
+    const paint=new THREE.MeshStandardMaterial({color:0xf2b51c,metalness:.5,roughness:.3});
+    B(4.6,.85,1.9,paint,0,.75,0,{parent:g,round:true});
+    B(2.5,.8,1.75,new THREE.MeshStandardMaterial({color:0x22303c,metalness:.6,roughness:.15}),-.15,1.5,0,{parent:g,round:true});
+    B(.9,.3,.5,M.lampGlow,0,2.05,0,{parent:g,cast:false});
+    [[-1.55,.95],[1.55,.95],[-1.55,-.95],[1.55,-.95]].forEach(([wx,wz])=>
+      Cyl(.37,.37,.26,M.black,wx,.37,wz,{parent:g,rx:Math.PI/2}));
+    glowSprite(2.4,.8,.6,1.6,g,.7); glowSprite(2.4,.8,-.6,1.6,g,.7);
+  }
+  taxi(-24,66,0); taxi(16,66,0); taxi(38,77,Math.PI);
+  {
+    const g=new THREE.Group(); g.position.set(-2,0,77); g.rotation.y=Math.PI; g2026.add(g);
+    B(11,3.1,2.6,new THREE.MeshStandardMaterial({color:0x2e7d6b,metalness:.4,roughness:.4}),0,1.95,0,{parent:g,round:true});
+    B(10.4,1,2.66,new THREE.MeshStandardMaterial({color:0x1d2c38,metalness:.6,roughness:.15,
+      emissive:0xffc98a,emissiveIntensity:.35}),0,2.6,0,{parent:g});
+    Plane(6,1,signMat(signTex('忠孝幹線','ZHONGXIAO TRUNK LINE','#10231d','#ffe9a8',null,1024,180),.9),0,3.9,1.34,{parent:g,cast:false});
+    [[-3.8,1.3],[3.8,1.3],[-3.8,-1.3],[3.8,-1.3]].forEach(([wx,wz])=>
+      Cyl(.52,.52,.3,M.black,wx,.52,wz,{parent:g,rx:Math.PI/2}));
+  }
+  /* 周邊大樓天際線 */
+  const towerTex=(()=>{ const t=makeTex(256,512,(g,w,h)=>{
+    g.fillStyle='#4a4c55'; g.fillRect(0,0,w,h);
+    for(let y=0;y<28;y++)for(let x=0;x<10;x++){
+      g.fillStyle=rnd()<.42?'#ffd9a0':'#2c3038';
+      g.globalAlpha=rr(.5,1); g.fillRect(10+x*24,12+y*17,15,10); }
+    g.globalAlpha=1;
+  }); return t; })();
+  const towerMat=new THREE.MeshStandardMaterial({map:towerTex,emissive:0xffc98a,emissiveMap:towerTex,emissiveIntensity:.55,roughness:.8});
+  [[-105,95,26,64],[105,98,30,78],[78,118,24,52],[-80,122,28,58],[0,150,40,70],
+   [-135,40,24,48],[135,36,26,56],[-120,-30,30,60],[122,-34,28,66]].forEach(([x,z,w,h])=>{
+    const t=B(w,h,w*.8,towerMat,x,h/2,z,{cast:false});
+    t.material=towerMat;
+  });
+  /* 新光三越式階梯塔（東南） */
+  for(let i=0;i<5;i++) B(30-i*3.4,17,24-i*2.6,towerMat,92,8.5+i*17,86,{cast:false});
+  B(2,16,2,M.steelDark,92,93,86,{cast:false});
+  glowSprite(92,101,86,7,world,.8);
+  /* 北門剪影（西側遠景） */
+  {
+    const g=new THREE.Group(); g.position.set(-112,0,58); g.rotation.y=.5; world.add(g);
+    B(17,11,9,M.granite,0,5.5,0,{parent:g,cast:false});
+    const arch=new THREE.Mesh(new THREE.CylinderGeometry(3,3,9.6,20,1,false,0,Math.PI),M.black);
+    arch.rotation.z=Math.PI/2; arch.rotation.y=Math.PI/2; arch.position.y=3.4; g.add(arch);
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(3.5,8.5,4.4,4),M.roof);
+    r.position.y=13.4; r.rotation.y=Math.PI/4; r.scale.set(1.5,1,.8); g.add(r);
+    B(13,3.4,7,M.granite,0,17.6,0,{parent:g,cast:false});
+    const r2=new THREE.Mesh(new THREE.CylinderGeometry(2.6,7,3.8,4),M.roof);
+    r2.position.y=21.2; r2.rotation.y=Math.PI/4; r2.scale.set(1.45,1,.78); g.add(r2);
+  }
+}
+
+/* ============================================================
+   車站大廳
+   ============================================================ */
+const DYN={walkers:[],sitters:[],birds:[],ripples:[],clockHands:[],miniTrain:null,
+  catTail:null,departMats:[],trainMats:null,trainGroup:null,waterMats:[],mist:[],
+  orbs:[],fireflies:null,boat:null};
+function storefront(x,z,w,name,sub,kind,ry=0,parent=world){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; parent.add(g);
+  B(w,5.6,.5,M.bronze,0,2.8,-.25,{parent:g});
+  Plane(w-1,3.4,new THREE.MeshStandardMaterial({color:0xffd9a8,emissive:0xffa050,emissiveIntensity:.85,roughness:.4}),
+    0,1.95,.03,{parent:g,cast:false});
+  for(let i=-2;i<=2;i++) B(.14,3.4,.1,M.bronze,i*w/5,1.95,.08,{parent:g});
+  Plane(w,1.25,signMat(signTex(name,sub,'#241a12','#ffe9c4','#c9a24e',1200,200),.85),0,4.85,.06,{parent:g,cast:false});
+  Plane(1.55,2.2,signMat(posterTex(kind),.6),-w/2+1.25,1.85,.1,{parent:g,cast:false});
+  B(w-1.4,.9,.7,M.woodDark,0,.45,.55,{parent:g,round:true});
+  for(let i=0;i<7;i++) B(.5,.55,.4,new THREE.MeshStandardMaterial({color:pick([0xc25e3a,0xe8b23a,0x7ba05a,0xf2e3c2]),roughness:.7}),
+    rr(-w/2+1.6,w/2-1.2),1.15,.55,{parent:g,round:true});
+  glowSprite(0,2.6,1.4,6,g,.32);
+  return g;
+}
+{
+  const floor=Plane(128,36,M.hallFloor,0,.02,16,{rx:-Math.PI/2}); floor.receiveShadow=true;
+  /* 南牆內側上層辦公窗 + 高窗光 */
+  Plane(126,10,new THREE.MeshStandardMaterial({map:officeTex,roughness:.8,
+    emissive:0xffc98a,emissiveMap:officeTex,emissiveIntensity:.18}),0,17,33.25,{ry:Math.PI,cast:false});
+  /* 北牆（往月台通道開口 x=-40,0,40） */
+  [[-64,-46],[-34,-6],[6,34],[46,64]].forEach(([a,b])=>{
+    B(b-a,8,1.2,M.granite,(a+b)/2,4,-2); collide((a+b)/2,-2,(b-a)/2,.8);
+  });
+  { const gt=graniteTex.clone(); gt.repeat.set(18,2.4); gt.needsUpdate=true;
+  B(128,16,1.2,new THREE.MeshStandardMaterial({map:gt,bumpMap:gt,bumpScale:.3,roughness:.55}),0,16,-2); }
+  Plane(126,10,new THREE.MeshStandardMaterial({map:officeTex,roughness:.8,
+    emissive:0xffc98a,emissiveMap:officeTex,emissiveIntensity:.15}),0,17,-1.35,{cast:false});
+  [-40,0,40].forEach(x=>{
+    Plane(11,1.6,signMat(signTex('往月台','TO PLATFORMS  ·  台鐵 / 高鐵','#10231d','#eaffea','#e8b23a',1200,200),.9),
+      x,7.6,-1.3,{cast:false});
+    glowSprite(x,4,-1,8,world,.3);
+  });
+  /* 東西端牆 */
+  B(1.4,24,36,M.granite,-64,12,16); B(1.4,24,36,M.granite,64,12,16);
+  collide(-64,16,.9,18); collide(64,16,.9,18);
+  /* 天窗：斜面玻璃鋼構 */
+  const skyGrid=(()=>{ const t=makeTex(512,512,(g,w,h)=>{
+    g.fillStyle='rgba(255,214,170,.55)'; g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(52,56,62,.95)'; g.lineWidth=7;
+    for(let i=0;i<=8;i++){ g.beginPath();g.moveTo(i*w/8,0);g.lineTo(i*w/8,h);g.stroke();
+      g.beginPath();g.moveTo(0,i*h/8);g.lineTo(w,i*h/8);g.stroke(); }
+  },10,2); return t; })();
+  const glassRoofMat=new THREE.MeshBasicMaterial({map:skyGrid,transparent:true,opacity:.88,
+    side:THREE.DoubleSide,color:0xffe0b8,fog:false});
+  const slopeLen=Math.hypot(18,7.5), slopeAng=Math.atan2(7.5,18);
+  Plane(128,slopeLen,glassRoofMat,0,27.7,25,{rx:Math.PI/2-slopeAng,cast:false});
+  Plane(128,slopeLen,glassRoofMat,0,27.7,7,{rx:Math.PI/2+slopeAng,cast:false});
+  B(128,.7,1.6,M.steelDark,0,31.6,16);
+  for(let x=-60;x<=60;x+=10){
+    tube(V3(x,24,34),V3(x,31.5,16),.22,M.steelDark);
+    tube(V3(x,24,-2),V3(x,31.5,16),.22,M.steelDark);
+  }
+  /* 夾層走廊 + 欄杆 */
+  [29.5,2.5].forEach(z=>{
+    B(126,.6,5,M.conc,0,11.6,z);
+    tube(V3(-62,12.9,z+(z>16?-2.4:2.4)),V3(62,12.9,z+(z>16?-2.4:2.4)),.05,M.steel);
+    for(let x=-62;x<=62;x+=8) Cyl(.03,.03,1,M.steel,x,12.4,z+(z>16?-2.4:2.4),{cast:false});
+  });
+  /* 方柱 */
+  for(let x=-56;x<=56;x+=16) [6,26].forEach(z=>{
+    B(1.7,11.6,1.7,M.stone,x,5.8,z); B(2.2,.7,2.2,M.granite,x,.35,z);
+    B(2.1,.6,2.1,M.granite,x,11.3,z); collide(x,z,1.05,1.05);
+  });
+  /* 弧形陽台（東西端） */
+  [-57,57].forEach(x=>{ [8.5,12.5,16.5].forEach(y=>{
+    const slab=new THREE.Mesh(new THREE.CylinderGeometry(7.5,7.5,.55,28,1,false,
+      x<0?0:Math.PI,Math.PI),M.granite);
+    slab.position.set(x,y,16); slab.castShadow=true; slab.receiveShadow=true; world.add(slab);
+    let prev=null;
+    for(let i=0;i<=16;i++){ const a=(x<0?0:Math.PI)+i/16*Math.PI;
+      const p=V3(x+Math.sin(a)*7.35,y+1.05,16+Math.cos(a)*7.35);
+      if(prev) tube(prev,p,.045,M.steel);
+      if(i%2===0) Cyl(.03,.03,1.05,M.steel,p.x,y+.55,p.z,{cast:false});
+      prev=p; }
+  }); });
+  /* 北側商店街 */
+  storefront(-53,-1.2,11,'站前咖啡','STATION COFFEE','coffee');
+  storefront(-20,-1.2,15,'鐵路便當','TAIWAN RAILWAY BENTO','bento');
+  storefront(20,-1.2,15,'伴手禮專賣','SOUVENIRS · 高山茶','tea');
+  storefront(53,-1.2,11,'牛肉麵','BEEF NOODLES','noodle');
+  [[-53,-1],[ -20,-1],[20,-1],[53,-1]].forEach(([x,z])=>collide(x,z,6,1.1));
+  /* 懸吊橫幅 */
+  [[-32,'festival'],[0,'travel'],[32,'bento']].forEach(([x,k])=>{
+    Plane(3.4,7.5,signMat(posterTex(k),.35),x,17.5,16,{cast:false});
+    Plane(3.4,7.5,signMat(posterTex(k),.35),x,17.5,15.94,{ry:Math.PI,cast:false});
+    tube(V3(x-1.4,21.3,16),V3(x-1.4,26,16),.025,M.steelDark);
+    tube(V3(x+1.4,21.3,16),V3(x+1.4,26,16),.025,M.steelDark);
+  });
+  /* 詢問處 + 座椅 + 行李櫃 + 販賣機 */
+  {
+    B(9,1.25,2.6,M.granite,0,.62,21,{round:true}); collide(0,21,4.6,1.5);
+    Plane(8.6,1.1,signMat(signTex('詢問處','INFORMATION','#10231d','#eaffea','#e8b23a',1200,180),.8),0,2.5,21,{cast:false});
+    Plane(8.6,1.1,signMat(signTex('詢問處','INFORMATION','#10231d','#eaffea','#e8b23a',1200,180),.8),0,2.5,20.94,{ry:Math.PI,cast:false});
+    tube(V3(-3.6,1.2,21),V3(-3.6,3.1,21),.05,M.steel); tube(V3(3.6,1.2,21),V3(3.6,3.1,21),.05,M.steel);
+  }
+  function bench(x,z,ry=0,parent=world){
+    const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; parent.add(g);
+    for(let i=0;i<4;i++) B(3.4,.09,.16,M.wood,0,.62,-.3+i*.2,{parent:g});
+    for(let i=0;i<3;i++) B(3.4,.13,.07,M.wood,0,.95+i*.24,-.48,{parent:g,rx:-.18});
+    [-1.45,1.45].forEach(dx=>{ B(.12,.62,.7,M.steelDark,dx,.31,0,{parent:g}); });
+    collide(x,z,1.8,.55); return g;
+  }
+  window.__bench=bench;
+  bench(-14,12); bench(14,12); bench(-14,24,Math.PI); bench(30,24,Math.PI);
+  for(let i=0;i<6;i++){
+    B(1.1,2.2,.8,new THREE.MeshStandardMaterial({color:pick([0x2e7d6b,0xc25e3a,0x31456b]),metalness:.5,roughness:.4}),
+      60.5,1.1,4+i*1.25,{round:true});
+    Plane(.8,.9,M.glassWarm,59.92,1.45,4+i*1.25,{ry:-Math.PI/2,cast:false});
+  }
+  collide(60.5,7.2,.8,4);
+  /* 地下連通口（捷運 / 高鐵） */
+  [[-26,'捷運','MRT  R10 · BL12','#0b3d91'],[26,'高鐵','THSR  B1','#c25e3a']].forEach(([x,name,sub,col])=>{
+    B(11,.35,5.4,M.concDark,x,.18,29.5);
+    for(let i=0;i<6;i++) B(9.6,.24,.72,M.conc,x,-.25-i*.36,27.6-i*.72);
+    B(11,3.4,.4,M.black,x,-1.4,23.2);
+    [-5.4,5.4].forEach(dx=>{ tube(V3(x+dx,1.05,32),V3(x+dx,1.05,24.6),.05,M.steel);
+      for(let i=0;i<5;i++) Cyl(.03,.03,1.05,M.steel,x+dx,.52,31.4-i*1.7,{cast:false}); });
+    Plane(8.4,1.5,signMat(signTex(name,sub,col,'#ffffff','#e8b23a',1100,210),.9),x,4.4,29.5,{cast:false});
+    Plane(8.4,1.5,signMat(signTex(name,sub,col,'#ffffff','#e8b23a',1100,210),.9),x,4.4,29.44,{ry:Math.PI,cast:false});
+    tube(V3(x-3.6,5.2,29.5),V3(x-3.6,11.4,29.5),.04,M.steelDark);
+    tube(V3(x+3.6,5.2,29.5),V3(x+3.6,11.4,29.5),.04,M.steelDark);
+    glowSprite(x,2.2,27,7,world,.35);
+    collide(x,27.5,5.6,3.2);
+  });
+  /* 大廳光束 */
+  for(let x=-42;x<=42;x+=14) beam(x,15,17,6.5,30,.62,0,.085);
+  for(let x=-48;x<=48;x+=16) beam(x,8,29,5,17,.9,0,.07);
+}
+
+/* ---------- 西側售票區 ---------- */
+{
+  Plane(34,7.5,M.granite,-63.2,13.5,16,{ry:Math.PI/2,cast:false});
+  const goldSign=signTex('臺北車站','TAIPEI MAIN STATION','#2a1c10','#ffd98a',null,1600,300,true);
+  Plane(27,5,signMat(goldSign,.9),-63.1,10.6,16,{ry:Math.PI/2,cast:false});
+  const dep=Plane(24,4.4,signMat(departTex,.85),-63.05,6.9,16,{ry:Math.PI/2,cast:false});
+  DYN.departMats.push(dep.material);
+  /* 售票窗 x6 */
+  for(let i=0;i<6;i++){ const z=4.5+i*3.4;
+    B(.8,3.6,3,M.bronze,-62.4,1.8,z);
+    Plane(2.5,1.9,new THREE.MeshStandardMaterial({color:0xffe2b8,emissive:0xffb066,emissiveIntensity:1.1,roughness:.3}),
+      -61.95,2.25,z,{ry:Math.PI/2,cast:false});
+    B(1.1,.16,3.1,M.granite,-61.8,1.05,z);
+    Plane(2.4,.62,signMat(signTex(`售票 ${i+1}`,'TICKETS','#10231d','#eaffea',null,640,170),.7),
+      -61.95,3.85,z,{ry:Math.PI/2,cast:false});
+  }
+  collide(-62,13,1.2,11);
+  /* ATVM 自動售票機 x6 */
+  for(let i=0;i<6;i++){ const z=26.5-i*0; const zz=25.5; const x=-58+i*0;
+    const mz=27.5, mx=-60.5+i*2.1;
+    B(1.7,2.5,.85,new THREE.MeshStandardMaterial({color:0x9aa0a6,metalness:.85,roughness:.32}),
+      mx,1.25,mz,{round:true});
+    Plane(1.15,.85,new THREE.MeshStandardMaterial({color:0x9fd0ff,emissive:0x4a90d8,emissiveIntensity:1.6}),
+      mx,1.78,mz-.44,{ry:Math.PI,cast:false});
+    B(1.2,.14,.1,M.black,mx,1.05,mz-.44);
+    Plane(1.5,.4,signMat(signTex('自動售票機','ATVM','#14100a','#ffd98a',null,640,170),.8),
+      mx,2.78,mz-.3,{ry:Math.PI,cast:false});
+  }
+  collide(-55.2,27.5,6.4,.8);
+  /* 排隊欄杆 */
+  for(let r=0;r<3;r++){ const x=-57+r*3.2;
+    tube(V3(x,.95,5),V3(x,.95,22),.04,M.steel);
+    for(let z=5;z<=22;z+=4.25) Cyl(.05,.07,.95,M.steel,x,.47,z);
+  }
+  Plane(8,1.2,signMat(signTex('台鐵售票處','TRA TICKETING','#7a1f1f','#ffe9c4','#e8b23a',1200,200),.75),
+    -50,5.1,16,{ry:Math.PI/2,cast:false});
+  glowSprite(-58,5,16,7,world,.16);
+}
+
+/* ---------- 東側嘟嘟鐘 ---------- */
+{
+  const g=new THREE.Group(); g.position.set(44,0,16); world.add(g);
+  B(4.6,.7,4.6,M.granite,0,.35,0,{parent:g,round:true});
+  Cyl(.55,.8,5.6,M.bronze,0,3.4,0,{parent:g});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.5,.22,12,40),M.gold);
+  ring.position.y=8.4; ring.castShadow=true; g.add(ring);
+  [-1,1].forEach(s=>{
+    const face=new THREE.Mesh(new THREE.CircleGeometry(2.32,40),
+      new THREE.MeshStandardMaterial({map:clockTex,roughness:.4,emissive:0xfff2d8,emissiveMap:clockTex,emissiveIntensity:.35}));
+    face.position.set(0,8.4,s*.16); if(s<0)face.rotation.y=Math.PI; g.add(face);
+    const hour=B(.16,1.25,.06,M.black,0,8.4,s*.24,{parent:g,cast:false});
+    hour.geometry.translate(0,.5,0); hour.rotation.z=-5.2;
+    const min=B(.11,1.85,.06,M.black,0,8.4,s*.26,{parent:g,cast:false});
+    min.geometry.translate(0,.78,0); min.rotation.z=-2.6;
+    DYN.clockHands.push({hour,min,side:s});
+  });
+  /* 環繞小火車 */
+  const mt=new THREE.Group(); g.add(mt); DYN.miniTrain=mt;
+  B(1.5,.55,.6,new THREE.MeshStandardMaterial({color:0x2e6da8,metalness:.5,roughness:.35}),0,0,0,{parent:mt,round:true});
+  B(1.3,.3,.55,M.lampGlow,0,.18,0,{parent:mt,cast:false});
+  Plane(7.5,1.25,signMat(signTex('嘟嘟鐘','DUDU CLOCK','#241a12','#ffd98a','#c9a24e',1100,200),.85),0,5.9,2.36,{parent:g,cast:false});
+  glowSprite(0,8.4,0,8,g,.45);
+  collide(44,16,2.5,2.5);
+}
+
+/* ---------- 剪票口走廊 ---------- */
+{
+  Plane(128,7,M.conc,0,.03,-5,{rx:-Math.PI/2});
+  B(128,.5,7.5,M.concDark,0,8.2,-5);
+  for(let x=-56;x<=56;x+=14){
+    B(7,.14,.7,M.fluor,x,7.9,-5,{cast:false});
+    glowSprite(x,7.6,-5,6,world,.32);
+  }
+  /* 閘門機列 z=-7.6，通道間隔 */
+  for(let x=-58;x<=58;x+=4.6){
+    B(1.1,1.15,2.6,new THREE.MeshStandardMaterial({color:0x8f979e,metalness:.85,roughness:.3}),
+      x,.57,-7.6,{round:true});
+    B(1.14,.16,2.64,M.steelDark,x,1.22,-7.6);
+    Plane(.7,.5,new THREE.MeshStandardMaterial({color:0x8fe3a8,emissive:0x2e9e5b,emissiveIntensity:1.8}),
+      x,1.05,-6.28,{cast:false});
+    collide(x,-7.6,.62,1.4);
+  }
+  Plane(16,1.7,signMat(signTex('剪票口','TICKET GATES  ·  請備妥車票','#10231d','#eaffea','#e8b23a',1400,220),.9),
+    0,6.2,-3.4,{cast:false});
+  [[-30,'travel'],[30,'festival']].forEach(([x,k])=>
+    Plane(3,4.2,signMat(posterTex(k),.55),x,3.4,-8.35,{cast:false}));
+}
+
+/* ============================================================
+   地下島式月台 + 列車
+   ============================================================ */
+{
+  /* 道碴 / 軌道 */
+  Plane(150,13,M.ballast,0,-.04,-25.5,{rx:-Math.PI/2});
+  [-21.6,-27.8].forEach(cz=>{
+    [-0.72,0.72].forEach(dz=>B(150,.16,.09,M.rail,0,.22,cz+dz,{cast:false}));
+    const slp=new THREE.InstancedMesh(new THREE.BoxGeometry(.32,.12,2.3),M.woodDark,150);
+    const mtx=new THREE.Matrix4();
+    for(let i=0;i<150;i++){ mtx.setPosition(-74+i,0.05,cz); slp.setMatrixAt(i,mtx); }
+    slp.receiveShadow=true; world.add(slp);
+  });
+  /* 月台本體 */
+  B(132,1.05,10,M.plat,0,.52,-14);
+  B(132,.14,.55,M.yellow,0,1.1,-18.55,{cast:false});
+  B(132,.14,.3,M.white,0,1.1,-17.9,{cast:false});
+  B(132,.14,.55,M.yellow,0,1.1,-9.45,{cast:false});
+  /* 導盲磚 */
+  const tact=makeTex(128,128,(g,w,h)=>{ g.fillStyle='#e8b23a'; g.fillRect(0,0,w,h);
+    g.fillStyle='#c98f1e'; for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+      g.beginPath(); g.arc(16+x*32,16+y*32,9,0,7); g.fill(); } },90,1);
+  Plane(130,.6,new THREE.MeshStandardMaterial({map:tact,bumpMap:tact,bumpScale:.6,roughness:.8}),
+    0,1.13,-18.1,{rx:-Math.PI/2,cast:false});
+  /* 上月台斜坡 */
+  const ramp=B(90,.18,2.6,M.plat,0,.5,-8.6,{rx:.42});
+  /* 天花 + 燈帶 */
+  B(160,.6,25,M.concDark,0,8.9,-20);
+  [-69,69].forEach(x=>B(2.4,9.6,26,M.concDark,x,4.4,-20));
+  [-11,-14,-17].forEach(z=>{ for(let x=-60;x<=60;x+=12){
+    B(8,.13,.55,M.fluor,x,8.55,z,{cast:false}); }});
+  for(let x=-54;x<=54;x+=18) glowSprite(x,8,-14,9,world,.3);
+  /* 月台柱 + 藍底站名牌 */
+  const taipeiSign=signTex('台 北','TAIPEI','#1d3f9e','#ffffff',null,640,380);
+  for(let x=-56;x<=56;x+=16){
+    B(1.5,7.6,1.5,M.conc,x,4.85,-14); collide(x,-14,.95,.95);
+    Plane(1.34,1.9,signMat(taipeiSign,.5),x,3.4,-13.22,{cast:false});
+    Plane(1.34,1.9,signMat(taipeiSign,.5),x,3.4,-14.78,{ry:Math.PI,cast:false});
+    B(1.7,.5,1.7,M.granite,x,1.3,-14);
+  }
+  /* 懸吊指標 */
+  [[-40,'3A 月台','PLATFORM 3A · 往新竹 / 高雄'],[0,'出口','EXIT · 大廳 / 捷運'],[40,'3B 月台','PLATFORM 3B · 往基隆 / 花蓮']]
+  .forEach(([x,a,b])=>{
+    Plane(9,1.6,signMat(signTex(a,b,'#14161c','#ffffff','#e8b23a',1300,230),.95),x,6.6,-14,{cast:false});
+    Plane(9,1.6,signMat(signTex(a,b,'#14161c','#ffffff','#e8b23a',1300,230),.95),x,6.6,-14.06,{ry:Math.PI,cast:false});
+    tube(V3(x-3.4,7.4,-14),V3(x-3.4,8.6,-14),.04,M.steelDark);
+    tube(V3(x+3.4,7.4,-14),V3(x+3.4,8.6,-14),.04,M.steelDark);
+  });
+  const dep2=Plane(11,2.6,signMat(departTex,1.1),0,6.4,-10.6,{cast:false});
+  DYN.departMats.push(dep2.material);
+  /* 長椅 / 販賣機 / 垃圾桶 */
+  const bench=window.__bench;
+  [-46,-22,22,46].forEach(x=>{ const b=bench(x,-12.2,Math.PI); b.position.y=1.05; });
+  [-34,34].forEach(x=>{
+    B(1.5,2.3,.9,new THREE.MeshStandardMaterial({color:0xb33a26,metalness:.4,roughness:.4}),x,2.2,-10.2,{round:true});
+    Plane(1.1,1.5,M.glassWarm,x,2.45,-9.73,{cast:false});
+    collide(x,-10.2,.9,.6);
+  });
+  /* 隧道口 + 號誌 */
+  [-71,71].forEach(x=>{
+    B(2,9.5,15,M.black,x,4.4,-24,{cast:false});
+    Cyl(.16,.16,.5,M.black,x*.985,3.6,-19.6,{rz:Math.PI/2});
+    glowSprite(x*.985,3.6,-19.6,1.7,world,.9);
+    const sig=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),
+      new THREE.MeshStandardMaterial({color:0xff4444,emissive:0xff2222,emissiveIntensity:3}));
+    sig.position.set(x*.985,3.6,-19.6); world.add(sig);
+  });
+  B(140,9.5,1.6,M.concDark,0,4.4,-32.5);
+  /* 電車線 */
+  tube(V3(-70,6.9,-21.6),V3(70,6.9,-21.6),.035,M.steelDark);
+  tube(V3(-70,6.2,-21.6),V3(70,6.2,-21.6),.03,M.steelDark);
+  for(let x=-60;x<=60;x+=20){
+    tube(V3(x,8.6,-14),V3(x,6.9,-21.6),.06,M.steelDark);
+    tube(V3(x,6.9,-21.6),V3(x,6.2,-21.6),.03,M.steelDark);
+  }
+}
+/* ---------- 列車 ---------- */
+{
+  const train=new THREE.Group(); world.add(train); DYN.trainGroup=train;
+  const bodyMat=new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:.72,roughness:.34});
+  const stripeMat=new THREE.MeshStandardMaterial({color:0x2e6da8,metalness:.5,roughness:.4});
+  const winTex=makeTex(256,144,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,'#f7d9ae'); gr.addColorStop(.55,'#e8b98a'); gr.addColorStop(1,'#9a6a4a');
+    g.fillStyle=gr; g.fillRect(0,0,w,h);
+    g.fillStyle='rgba(70,44,30,.85)';
+    [38,104,176].forEach(x=>{ g.beginPath(); g.arc(x,74,17,0,7); g.fill();
+      g.fillRect(x-24,88,48,56); });
+    g.strokeStyle='rgba(60,40,26,.9)'; g.lineWidth=5;
+    g.beginPath(); g.moveTo(0,26); g.lineTo(w,26); g.stroke();
+    [64,128,192].forEach(x=>{ g.beginPath(); g.moveTo(x,26); g.lineTo(x,48); g.stroke();
+      g.beginPath(); g.arc(x,58,9,0,7); g.stroke(); });
+    g.fillStyle='rgba(255,255,255,.20)'; g.fillRect(0,0,w,34);
+  });
+  winTex.wrapS=winTex.wrapT=THREE.ClampToEdgeWrapping;
+  const winMat=new THREE.MeshStandardMaterial({map:winTex,color:0xffffff,metalness:.35,roughness:.22,
+    emissive:0xffb066,emissiveMap:winTex,emissiveIntensity:.5});
+  DYN.trainMats={bodyMat,stripeMat,winMat};
+  const doorMat=new THREE.MeshStandardMaterial({color:0xb9bec6,metalness:.7,roughness:.38});
+  [-45,-15,15,45].forEach((cx,ci)=>{
+    const car=new THREE.Group(); car.position.set(cx,0,-21.6); train.add(car);
+    B(28,3.3,3,bodyMat,0,2.95,0,{parent:car,round:true});
+    B(27.6,.55,3.06,stripeMat,0,2.05,0,{parent:car});
+    B(27.6,.16,3.06,new THREE.MeshStandardMaterial({color:0xe8873a,metalness:.4,roughness:.45}),0,1.68,0,{parent:car});
+    B(24,.5,2.2,M.steelDark,0,4.85,0,{parent:car,round:true});
+    [-9,0,9].forEach(dx=>B(4.6,.42,1.7,M.steel,dx,5.15,0,{parent:car,round:true}));
+    /* 車窗（月台側） */
+    for(let i=0;i<9;i++){ const wx=-12+i*3;
+      if(i%3===1) continue;
+      Plane(1.9,1.05,winMat,wx,3.45,1.58,{parent:car,cast:false});
+      B(2.02,1.17,.06,M.steelDark,wx,3.45,1.5,{parent:car,cast:false});
+    }
+    /* 車門 */
+    [-9,0,9].forEach(dx=>{
+      B(1.9,2.5,.1,M.yellow,dx,2.55,1.52,{parent:car,cast:false});
+      B(.88,2.42,.12,doorMat,dx-.46,2.55,1.54,{parent:car,cast:false});
+      B(.88,2.42,.12,doorMat,dx+.46,2.55,1.54,{parent:car,cast:false});
+      Plane(.62,.95,winMat,dx-.46,3.15,1.61,{parent:car,cast:false});
+      Plane(.62,.95,winMat,dx+.46,3.15,1.61,{parent:car,cast:false});
+    });
+    /* 轉向架 / 車輪 */
+    [-10.5,10.5].forEach(dx=>{
+      B(3.6,.7,2.3,M.black,dx,.75,0,{parent:car});
+      [-1.2,1.2].forEach(wx=>[-0.95,0.95].forEach(wz=>
+        Cyl(.46,.46,.22,M.steelDark,dx+wx,.46,wz,{parent:car,rx:Math.PI/2})));
+    });
+    Plane(4.4,.8,signMat(signTex(ci%2?'往 基隆':'台北','TAIPEI','#14100a','#ffb45e',null,800,160),1.4),
+      -11.5,4.25,1.54,{parent:car,cast:false});
+  });
+  /* 車頭（東端） */
+  const nose=B(4.5,3.3,3,bodyMat,61.5,2.95,-21.6,{parent:train,round:true});
+  Plane(2.5,1.2,winMat,63.78,3.7,-21.6,{parent:train,ry:Math.PI/2,cast:false});
+  B(.3,.7,3.06,stripeMat,63.4,2.05,-21.6,{parent:train});
+  [-22.55,-20.65].forEach(z=>{
+    const hl=new THREE.Mesh(new THREE.CircleGeometry(.24,16),M.lampGlow);
+    hl.position.set(63.82,2.2,z); hl.rotation.y=Math.PI/2; train.add(hl);
+    glowSprite(64,2.2,z,2.6,train,.85);
+  });
+  collide(0,-21.6,64,1.9);
+}
+
+/* ============================================================
+   人物 / 貓
+   ============================================================ */
+const skinTones=[0xe8bfa0,0xd9a87e,0xc98f66,0xf0cdb2];
+const clothes=[0x31456b,0xb33a26,0x3f6b4f,0xe8e2d4,0x2c2c30,0xc98aa8,0xe8b23a,0x6b7f9e,0x7a4a6b,0x4a7d8a];
+function makePerson(x,z,o={}){
+  const g=new THREE.Group(); g.position.set(x,o.y||0,z); g.rotation.y=o.ry||0;
+  (o.parent||g2026).add(g);
+  const cloth=new THREE.MeshStandardMaterial({color:o.color||pick(clothes),roughness:.9});
+  const pants=new THREE.MeshStandardMaterial({color:pick([0x2c3040,0x4a4238,0x6b7f9e,0x222226]),roughness:.95});
+  const skin=new THREE.MeshStandardMaterial({color:pick(skinTones),roughness:.75});
+  const hairM=new THREE.MeshStandardMaterial({color:pick([0x1c1712,0x2e2118,0x4a3423,0x777777]),roughness:.95});
+  const s=o.scale||rr(.92,1.05); g.scale.setScalar(s);
+  let legL,legR,armL,armR;
+  if(o.sitting){
+    const base=new THREE.Mesh(new THREE.ConeGeometry(.42,.5,12),pants);
+    base.position.y=.25; base.castShadow=true; g.add(base);
+    B(.52,.78,.34,cloth,0,.88,0,{parent:g,round:true});
+    armL=B(.15,.62,.15,cloth,-.36,.88,.1,{parent:g,round:true,rz:.5});
+    armR=B(.15,.62,.15,cloth,.36,.88,.1,{parent:g,round:true,rz:-.5});
+  }else{
+    legL=B(.19,.86,.21,pants,-.14,.43,0,{parent:g,round:true});
+    legR=B(.19,.86,.21,pants,.14,.43,0,{parent:g,round:true});
+    legL.geometry.translate(0,-.36,0); legL.position.y=.8;
+    legR.geometry.translate(0,-.36,0); legR.position.y=.8;
+    B(.54,.82,.34,cloth,0,1.24,0,{parent:g,round:true});
+    armL=B(.15,.7,.15,cloth,-.37,1.28,0,{parent:g,round:true});
+    armR=B(.15,.7,.15,cloth,.37,1.28,0,{parent:g,round:true});
+    armL.geometry.translate(0,-.3,0); armL.position.y=1.58;
+    armR.geometry.translate(0,-.3,0); armR.position.y=1.58;
+  }
+  const headY=o.sitting?1.52:1.92;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.21,18,14),skin);
+  head.position.y=headY; head.castShadow=true; g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.225,18,12,0,Math.PI*2,0,Math.PI*.55),hairM);
+  hair.position.y=headY+.03; hair.rotation.x=-.25; g.add(hair);
+  if(rnd()<.55) B(.42,.55,.24,new THREE.MeshStandardMaterial({color:pick(clothes),roughness:.9}),
+    0,o.sitting?.95:1.3,-.3,{parent:g,round:true});
+  if(o.suitcase){
+    const sc=B(.52,.78,.26,new THREE.MeshStandardMaterial({color:pick([0xc25e7a,0x31456b,0x8a8f96,0xb33a26]),roughness:.5}),
+      .55,.42,.12,{parent:g,round:true});
+    tube(V3(.55,.82,.12),V3(.55,1.25,.12),.03,M.steel,g);
+  }
+  const rec={g,legL,legR,armL,armR,phase:rnd()*7,sitting:!!o.sitting,baseY:o.y||0,
+    lane:o.lane||null,speed:o.speed||rr(.9,1.5),t:rnd()};
+  if(o.lane) DYN.walkers.push(rec); else DYN.sitters.push(rec);
+  return rec;
+}
+{
+  /* 廣場人流 */
+  for(let i=0;i<7;i++) makePerson(0,0,{lane:{x1:rr(-44,-8),z1:rr(42,58),x2:rr(8,44),z2:rr(42,58)}});
+  makePerson(-19,38.5,{ry:Math.PI,suitcase:true}); makePerson(3,39,{ry:Math.PI+.4});
+  makePerson(21,38.6,{ry:Math.PI-.3,suitcase:true}); makePerson(-30,50,{ry:2.4});
+  /* 大廳：席地而坐的人群（北車大廳日常） */
+  [[-18,17],[12,18],[24,10],[-30,10]].forEach(([cx,cz])=>{
+    for(let i=0;i<5;i++){ const a=i/5*Math.PI*2;
+      makePerson(cx+Math.cos(a)*1.5,cz+Math.sin(a)*1.5,{sitting:true,ry:-a+Math.PI/2}); }
+    B(1.7,.06,1.7,new THREE.MeshStandardMaterial({color:pick([0xc25e3a,0x31456b,0xe8b23a]),roughness:.95}),
+      cx,.06,cz,{parent:g2026,ry:rnd()});
+  });
+  for(let i=0;i<6;i++) makePerson(0,0,{lane:{x1:rr(-50,-10),z1:rr(6,28),x2:rr(10,52),z2:rr(6,28)}});
+  makePerson(-2.5,19.2,{ry:0}); makePerson(2.8,22.8,{ry:Math.PI,suitcase:true});
+  /* 售票排隊 */
+  for(let i=0;i<5;i++) makePerson(-59.5+i*.4,7+i*2.6,{ry:-Math.PI/2,suitcase:i===2});
+  makePerson(-55,26.2,{ry:0}); makePerson(-51.5,26.2,{ry:0});
+  /* 月台候車 */
+  for(let i=0;i<13;i++){ const x=-52+i*8.6+rr(-1.6,1.6);
+    makePerson(x,rr(-17.4,-15.6),{y:1.05,ry:Math.PI+rr(-.35,.35),suitcase:rnd()<.4}); }
+  [-46,-22,22,46].forEach(x=>{ makePerson(x-.7,-12.2,{y:1.05,sitting:true,ry:Math.PI});
+    if(rnd()<.8) makePerson(x+.75,-12.2,{y:1.05,sitting:true,ry:Math.PI}); });
+  for(let i=0;i<4;i++) makePerson(0,0,{y:1.05,lane:{x1:rr(-52,-16),z1:-13.4,x2:rr(16,52),z2:-13.4}});
+}
+/* 貓（便當店旁長椅） */
+{
+  const g=new THREE.Group(); g.position.set(15.2,.72,12); g.rotation.y=-.6; g2026.add(g);
+  const fur=new THREE.MeshStandardMaterial({color:0xd88a4a,roughness:.95});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),fur);
+  body.scale.set(1.25,.62,.85); body.castShadow=true; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),fur);
+  head.position.set(.42,.1,0); g.add(head);
+  [-.11,.11].forEach(dz=>{ const ear=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,8),fur);
+    ear.position.set(.4,.3,dz); g.add(ear); });
+  const tail=tube(V3(-.4,.05,.1),V3(-.78,.28,.3),.05,fur,g);
+  DYN.catTail=tail;
+  B(.5,.07,.4,M.white,0,-.2,0,{parent:g});
+}
+
+/* ============================================================
+   2126：淹水與植被
+   ============================================================ */
+let waterReflector, waterTint, platWater;
+{
+  waterReflector=new Reflector(new THREE.PlaneGeometry(168,104),{
+    clipBias:.003, textureWidth:1024, textureHeight:1024, color:0xaebfb2});
+  waterReflector.rotation.x=-Math.PI/2; waterReflector.position.set(0,.16,18);
+  g2126.add(waterReflector);
+  const rippleTex=makeTex(512,512,(g,w,h)=>{
+    g.clearRect(0,0,w,h);
+    for(let i=0;i<130;i++){ g.strokeStyle=`rgba(220,245,235,${rr(.08,.3)})`;
+      g.lineWidth=rr(1,2.6); g.beginPath();
+      g.ellipse(rnd()*w,rnd()*h,rr(8,44),rr(3,12),rr(-.3,.3),0,7); g.stroke(); }
+  },10,7);
+  waterTint=Plane(168,104,new THREE.MeshStandardMaterial({color:0x2e5a52,transparent:true,opacity:.3,
+    roughness:.12,metalness:.25,map:rippleTex,depthWrite:false}),0,.19,18,{rx:-Math.PI/2,parent:g2126,cast:false});
+  DYN.waterMats.push(waterTint.material);
+  platWater=Plane(132,10,new THREE.MeshStandardMaterial({color:0x35655c,transparent:true,opacity:.66,
+    roughness:.08,metalness:.55,map:rippleTex}),0,1.24,-14,{rx:-Math.PI/2,parent:g2126,cast:false});
+  DYN.waterMats.push(platWater.material);
+  /* 草叢（instanced） */
+  const grassGeo=new THREE.PlaneGeometry(.85,.95); grassGeo.translate(0,.45,0);
+  const grassMat=new THREE.MeshStandardMaterial({map:grassTex,alphaTest:.28,side:THREE.DoubleSide,roughness:1});
+  const grass=new THREE.InstancedMesh(grassGeo,grassMat,2400);
+  const mtx=new THREE.Matrix4(), quat=new THREE.Quaternion(), eul=new THREE.Euler(), scl=new THREE.Vector3();
+  for(let i=0;i<2400;i++){
+    const zone=rnd(); let x,z,y=0;
+    if(zone<.38){ x=rr(-66,66); z=rr(35,62); }
+    else if(zone<.78){ x=rr(-62,62); z=rr(-1,33); }
+    else { x=rr(-64,64); z=rr(-18.6,-9.4); y=1.12; }
+    eul.set(rr(-.12,.12),rnd()*Math.PI,rr(-.12,.12)); quat.setFromEuler(eul);
+    const s=rr(.55,1.15); scl.set(s,s*rr(.7,1.15),s);
+    mtx.compose(V3(x,y,z),quat,scl); grass.setMatrixAt(i,mtx);
+  }
+  grass.castShadow=false; grass.receiveShadow=true; g2126.add(grass);
+  /* 蘆葦叢（instanced） */
+  {
+    const reedGeo=new THREE.CylinderGeometry(.014,.026,1,5); reedGeo.translate(0,.5,0);
+    const reedMat=new THREE.MeshStandardMaterial({color:0x5d7d46,roughness:1});
+    const reeds=new THREE.InstancedMesh(reedGeo,reedMat,380);
+    const catGeo=new THREE.CylinderGeometry(.05,.06,.34,7);
+    const cats=new THREE.InstancedMesh(catGeo,
+      new THREE.MeshStandardMaterial({color:0x6b4a2e,roughness:1}),170);
+    let ri=0,ci=0;
+    for(let c=0;c<42&&ri<380;c++){
+      const cx=rr(-60,60), cz=pick([rr(36,58),rr(0,32),rr(-18,-10)]);
+      const cy=cz<-8?1.12:0;
+      for(let i=0;i<9&&ri<380;i++){
+        const x=cx+rr(-1.1,1.1), z=cz+rr(-1.1,1.1), h=rr(.95,1.75);
+        eul.set(rr(-.09,.09),0,rr(-.09,.09)); quat.setFromEuler(eul); scl.set(1,h,1);
+        mtx.compose(V3(x,cy,z),quat,scl); reeds.setMatrixAt(ri++,mtx);
+        if(rnd()<.45&&ci<170){ scl.set(1,1,1);
+          mtx.compose(V3(x,cy+h-.12,z),quat,scl); cats.setMatrixAt(ci++,mtx); }
+      }
+    }
+    reeds.count=ri; cats.count=ci;
+    g2126.add(reeds,cats);
+  }
+  /* 大樹穿破地磚 / 廣場 / 月台 */
+  makeTree(-24,18,1.5,g2126,.05); makeTree(18,24,1.35,g2126,-.04);
+  makeTree(48,8,1.2,g2126,.07); makeTree(-48,44,1.6,g2126,-.05);
+  makeTree(30,52,1.45,g2126,.04); makeTree(-8,48,1.25,g2126,0);
+  const pt=makeTree(-30,-13,1.05,g2126,.08); pt.position.y=1.05;
+  const pt2=makeTree(36,-15,.95,g2126,-.06); pt2.position.y=1.05;
+  /* 藤蔓：立面 / 天窗 / 柱（instanced） */
+  {
+    const vineGeo=new THREE.PlaneGeometry(1,1);
+    const vines=new THREE.InstancedMesh(vineGeo,leafMat,210);
+    let vi=0;
+    const putVine=(x,y,z,ry)=>{
+      eul.set(0,ry,rr(-.2,.2)); quat.setFromEuler(eul);
+      scl.set(rr(1.2,2.6),rr(2,4.6),1);
+      mtx.compose(V3(x,y,z),quat,scl); vines.setMatrixAt(vi++,mtx);
+    };
+    for(let i=0;i<130;i++){
+      const onFacade=rnd()<.45;
+      putVine(rr(-62,62),onFacade?rr(3,23):rr(8,20),
+        onFacade?35.1:pick([-.4,32.6]),onFacade?0:(rnd()<.5?0:Math.PI));
+    }
+    for(let x=-56;x<=56;x+=16) [6,26].forEach(z=>{
+      for(let i=0;i<5&&vi<210;i++) putVine(x+rr(-.9,.9),rr(6,10.5),z+rr(-.9,.9),rnd()*Math.PI);
+    });
+    vines.count=vi; g2126.add(vines);
+  }
+  /* 青苔 / 碎石 / 倒塌招牌 */
+  for(let i=0;i<90;i++){
+    const z=rr(-18,60), y=z<-8.6?1.14:.06;
+    const m=new THREE.Mesh(new THREE.CircleGeometry(rr(.5,1.9),14),
+      new THREE.MeshStandardMaterial({color:pick([0x49663c,0x3d5a34,0x5d7d46]),roughness:1,transparent:true,opacity:.82}));
+    m.rotation.x=-Math.PI/2; m.position.set(rr(-63,63),y,z); m.receiveShadow=true; g2126.add(m);
+  }
+  const rubble=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.32,0),M.concDark,260);
+  for(let i=0;i<260;i++){ const z=rr(-18,60), y=z<-8.6?1.2:.12;
+    eul.set(rnd()*3,rnd()*3,rnd()*3); quat.setFromEuler(eul);
+    const s=rr(.4,1.7); scl.set(s,s*.7,s);
+    mtx.compose(V3(rr(-63,63),y,z),quat,scl); rubble.setMatrixAt(i,mtx); }
+  rubble.castShadow=true; rubble.receiveShadow=true; g2126.add(rubble);
+  const fallen=Plane(11,1.8,signMat(signTex('台北車站','TAIPEI MAIN STATION','#1d3f9e','#d8e2f2',null,1300,230),.08),
+    8,.35,44,{parent:g2126,rx:-Math.PI/2+.22,ry:.4});
+  B(11.4,.25,2.1,M.rust,8,.18,44,{parent:g2126,ry:.4});
+  /* 破損天窗面板 */
+  for(let i=0;i<9;i++) Plane(rr(5,9),rr(4,7),
+    new THREE.MeshStandardMaterial({color:0x2c3438,roughness:.9,side:THREE.DoubleSide}),
+    rr(-52,52),rr(25.5,29.5),rr(4,28),{parent:g2126,rx:Math.PI/2+rr(-.5,.5),ry:rr(-.3,.3),cast:false});
+  /* 蓮葉 + 漣漪 */
+  for(let i=0;i<70;i++){
+    const z=pick([rr(36,58),rr(0,32)]), x=rr(-60,60);
+    const pad=new THREE.Mesh(new THREE.CircleGeometry(rr(.28,.62),16,0,Math.PI*1.82),
+      new THREE.MeshStandardMaterial({color:pick([0x3f7048,0x54855a,0x6f9a52]),roughness:.85,side:THREE.DoubleSide}));
+    pad.rotation.x=-Math.PI/2; pad.rotation.z=rnd()*7; pad.position.set(x,.22,z); g2126.add(pad);
+    if(rnd()<.16) glowSprite(x,.45,z,.8,g2126,.75);
+  }
+  for(let i=0;i<26;i++){
+    const z=pick([rr(37,57),rr(1,31),rr(-18,-10)]), x=rr(-58,58);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.5,28),
+      new THREE.MeshBasicMaterial({color:0xd8f2e4,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2; ring.position.set(x,z<-8?1.3:.24,z); g2126.add(ring);
+    DYN.ripples.push({ring,t:rnd()});
+  }
+  /* 霧氣 */
+  for(let i=0;i<22;i++){
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xe8f0e6,transparent:true,
+      opacity:rr(.05,.13),depthWrite:false}));
+    sp.position.set(rr(-60,60),rr(1.2,5),rr(-16,58));
+    sp.scale.set(rr(16,30),rr(4,8),1); g2126.add(sp);
+    DYN.mist.push({sp,spd:rr(.14,.4)});
+  }
+  /* 鳥群 */
+  for(let i=0;i<14;i++){
+    const b=new THREE.Group(); g2126.add(b);
+    const bm=new THREE.MeshBasicMaterial({color:0x2c3438,side:THREE.DoubleSide});
+    const wl=Plane(.95,.3,bm,-.48,0,0,{parent:b,cast:false});
+    const wr=Plane(.95,.3,bm,.48,0,0,{parent:b,cast:false});
+    wl.geometry.translate(-.0,0,0);
+    DYN.birds.push({b,wl,wr,off:i*.55,r:rr(26,44),h:rr(17,27),spd:rr(.05,.085)});
+  }
+  /* 螢火蟲 / 蜻蜓光點 */
+  const fn=240, fpos=new Float32Array(fn*3);
+  for(let i=0;i<fn;i++){ fpos[i*3]=rr(-62,62); fpos[i*3+1]=rr(.5,4.5); fpos[i*3+2]=rr(-17,58); }
+  const fgeo=new THREE.BufferGeometry(); fgeo.setAttribute('position',new THREE.BufferAttribute(fpos,3));
+  DYN.fireflies=new THREE.Points(fgeo,new THREE.PointsMaterial({map:glowTex,size:.22,transparent:true,
+    opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending,color:0xc8ffb0}));
+  g2126.add(DYN.fireflies);
+}
+
+/* ============================================================
+   記憶碎片
+   ============================================================ */
+const MEMORIES=[
+  {era:2026,x:-56,z:16,y:2.2,title:'售票窗口的黃昏',body:'「下一位——」售票員的聲音混著廣播。有人買了回高雄的票，有人只是站在看板前，遲遲沒有決定要去哪裡。'},
+  {era:2026,x:44,z:19.5,y:2.4,title:'嘟嘟鐘整點',body:'整點一到，小火車繞著時鐘跑了一圈，丟丟銅仔的旋律在大廳裡迴盪。趕車的人停下腳步，抬頭看了一眼。'},
+  {era:2026,x:15.2,z:10.2,y:1.6,title:'便當店旁的貓',body:'牠每天傍晚都睡在這張長椅上。便當店阿姨說，牠比站長還準時，聽到列車進站的聲音才會睜開眼睛。'},
+  {era:2126,x:8,z:41,y:1.5,title:'倒下的站名牌',body:'藍底白字的牌子躺在水裡，倒影比本體還清楚。魚群從「台北」兩個字之間游過去，像另一班準點的列車。'},
+  {era:2126,x:-24,z:15,y:2.2,title:'大廳裡的樹',body:'榕樹從黑白地磚的裂縫長出來，氣根垂進水裡。當年席地而坐的人群散了，換成鳥在枝頭開會。'},
+  {era:2126,x:2,z:-16.4,y:2.6,title:'最後一班車',body:'列車還停在 3B 月台，鏽跡爬滿藍色條紋。車門開著，水位剛好到踏階——好像它只是在等一位遲到的乘客。'},
+];
+MEMORIES.forEach(m=>{
+  const g=new THREE.Group(); g.position.set(m.x,m.y,m.z);
+  (m.era===2026?g2026:g2126).add(g);
+  const core=new THREE.Mesh(new THREE.OctahedronGeometry(.21),
+    new THREE.MeshStandardMaterial({color:0xffd98a,emissive:0xffa040,emissiveIntensity:2.6,roughness:.2}));
+  core.castShadow=false; g.add(core);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.028,8,32),
+    new THREE.MeshStandardMaterial({color:0xffe9c4,emissive:0xffc98a,emissiveIntensity:1.6}));
+  ring.rotation.x=Math.PI/2.4; g.add(ring);
+  glowSprite(0,0,0,2.6,g,.85);
+  m.group=g; m.core=core; m.ring=ring; m.found=false; m.baseY=m.y;
+  DYN.orbs.push(m);
+});
+
+/* ============================================================
+   後製：Bloom + 暗角 / 膠片
+   ============================================================ */
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.5,.65,.82);
+composer.addPass(bloom);
+const gradePass=new ShaderPass({
+  uniforms:{tDiffuse:{value:null},uTime:{value:0},uWarm:{value:1}},
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uTime; uniform float uWarm;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    void main(){
+      vec4 c=texture2D(tDiffuse,vUv);
+      float d=distance(vUv,vec2(.5,.46));
+      c.rgb*=smoothstep(.98,.42,d)*.32+.68;
+      c.rgb=mix(c.rgb,c.rgb*vec3(1.06,.99,.9),uWarm*.7);
+      c.rgb+=(hash(vUv*vec2(1920.,1080.)+uTime)-.5)*.028;
+      gl_FragColor=c;
+    }`
+});
+composer.addPass(gradePass);
+composer.addPass(new OutputPass());
+
+/* ============================================================
+   年代切換
+   ============================================================ */
+let era=2026, transitioning=false;
+const eraState={mix:0};
+const ERAS={
+  2026:{sun:new THREE.Color(0xffb877),sunI:3.8,hemiI:.95,fog:new THREE.Color(0xe8b48a),fogD:.0038,
+    expo:1.24,bloom:.5,hall:520,plat:650,ticket:300,fluor:2.2,lamp:2.6,warm:1},
+  2126:{sun:new THREE.Color(0xd8e4c8),sunI:2.5,hemiI:.95,fog:new THREE.Color(0xbcc8b4),fogD:.0052,
+    expo:1.04,bloom:.34,hall:120,plat:90,ticket:60,fluor:.25,lamp:.5,warm:.25},
+};
+const trainCols={
+  body:[new THREE.Color(0xc8ccd2),new THREE.Color(0x8a7260)],
+  stripe:[new THREE.Color(0x2e6da8),new THREE.Color(0x4a5a58)],
+  win:[new THREE.Color(0xffffff),new THREE.Color(0x5a665e)],
+};
+function applyEraMix(m){
+  const a=ERAS[2026],b=ERAS[2126], L=(x,y)=>x+(y-x)*m;
+  sun.color.lerpColors(a.sun,b.sun,m); sun.intensity=L(a.sunI,b.sunI);
+  hemi.intensity=L(a.hemiI,b.hemiI);
+  scene.fog.color.lerpColors(a.fog,b.fog,m); scene.fog.density=L(a.fogD,b.fogD);
+  renderer.toneMappingExposure=L(a.expo,b.expo);
+  bloom.strength=L(a.bloom,b.bloom);
+  hallGlow.intensity=L(a.hall,b.hall); platGlow.intensity=L(a.plat,b.plat);
+  ticketGlow.intensity=L(a.ticket,b.ticket);
+  M.fluor.emissiveIntensity=L(a.fluor,b.fluor);
+  M.lampGlow.emissiveIntensity=L(a.lamp,b.lamp);
+  gradePass.uniforms.uWarm.value=L(a.warm,b.warm);
+  skyUni.uMix.value=m;
+  const tm=DYN.trainMats;
+  tm.bodyMat.color.lerpColors(trainCols.body[0],trainCols.body[1],m);
+  tm.bodyMat.roughness=L(.34,.92); tm.bodyMat.metalness=L(.72,.25);
+  tm.stripeMat.color.lerpColors(trainCols.stripe[0],trainCols.stripe[1],m);
+  tm.winMat.color.lerpColors(trainCols.win[0],trainCols.win[1],m);
+  tm.winMat.emissiveIntensity=L(.5,.05);
+  DYN.trainGroup.position.y=L(0,-.32,m);
+  DYN.trainGroup.rotation.x=L(0,.022,m);
+  beams.children.forEach((bm,i)=>bm.material.opacity=(i<7?.085:.07)*L(1,1.7,m));
+}
+const fadeEl=document.getElementById('fade');
+function setEra(next,instant=false){
+  if(next===era||transitioning) return;
+  era=next;
+  document.getElementById('eraYear').textContent=era;
+  document.getElementById('eraSub').textContent=era===2026?'黃昏 · 營運中':'百年後 · 淹水與森林';
+  const swap=()=>{
+    g2026.visible=era===2026; g2126.visible=era===2126;
+    eraState.mix=era===2126?1:0; applyEraMix(eraState.mix);
+    showZone(zoneName,true);
+  };
+  if(instant){ swap(); return; }
+  transitioning=true;
+  fadeEl.style.transition='opacity .45s ease-in'; fadeEl.style.opacity=1;
+  setTimeout(()=>{ swap(); playChime(era===2126);
+    fadeEl.style.transition='opacity .85s ease-out'; fadeEl.style.opacity=0;
+    setTimeout(()=>transitioning=false,880);
+  },470);
+}
+applyEraMix(0);
+
+/* ============================================================
+   玩家控制
+   ============================================================ */
+const player={pos:V3(8,0,60),yaw:.05,pitch:.17,vel:V3(0,0,0),crouch:false,bob:0};
+const keys={};
+let started=false, locked=false;
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(!started) return;
+  if(e.code==='KeyT') setEra(era===2026?2126:2026);
+  if(e.code==='KeyE') interact();
+  if(e.code==='KeyM') toggleMute();
+  if(e.code==='KeyC') player.crouch=!player.crouch;
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('pointerlockchange',()=>{
+  locked=document.pointerLockElement===renderer.domElement;
+});
+addEventListener('mousemove',e=>{
+  if(!locked||!started) return;
+  player.yaw-=e.movementX*.0021;
+  player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0021,-1.25,1.25);
+});
+/* 拖曳環顧（無 pointer lock 時） */
+let dragging=false,lastPX=0,lastPY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!started||locked||e.pointerType==='touch') return;
+  dragging=true; lastPX=e.clientX; lastPY=e.clientY;
+});
+addEventListener('pointermove',e=>{
+  if(!dragging) return;
+  player.yaw-=(e.clientX-lastPX)*.004;
+  player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastPY)*.004,-1.25,1.25);
+  lastPX=e.clientX; lastPY=e.clientY;
+});
+addEventListener('pointerup',()=>dragging=false);
+/* 觸控 */
+const joyVec={x:0,y:0};
+if(isTouch){
+  const joy=document.getElementById('joy'), knob=document.getElementById('joyKnob');
+  let joyId=null,lookId=null,lx=0,ly=0;
+  joy.addEventListener('touchstart',e=>{ joyId=e.changedTouches[0].identifier; e.preventDefault(); },{passive:false});
+  addEventListener('touchmove',e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier===joyId){
+        const r=joy.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+        let dx=(t.clientX-cx)/(r.width/2), dy=(t.clientY-cy)/(r.height/2);
+        const len=Math.hypot(dx,dy); if(len>1){dx/=len;dy/=len;}
+        joyVec.x=dx; joyVec.y=dy;
+        knob.style.transform=`translate(${dx*36}px,${dy*36}px)`;
+      }else if(t.identifier===lookId){
+        player.yaw-=(t.clientX-lx)*.005;
+        player.pitch=THREE.MathUtils.clamp(player.pitch-(t.clientY-ly)*.005,-1.25,1.25);
+        lx=t.clientX; ly=t.clientY;
+      }
+    }
+    if(started) e.preventDefault();
+  },{passive:false});
+  addEventListener('touchstart',e=>{
+    for(const t of e.changedTouches)
+      if(t.clientX>innerWidth*.42&&lookId===null){ lookId=t.identifier; lx=t.clientX; ly=t.clientY; }
+  },{passive:true});
+  addEventListener('touchend',e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier===joyId){ joyId=null; joyVec.x=joyVec.y=0; knob.style.transform=''; }
+      if(t.identifier===lookId) lookId=null;
+    }
+  });
+  document.getElementById('btnEra').addEventListener('touchstart',e=>{
+    e.preventDefault(); setEra(era===2026?2126:2026); },{passive:false});
+  document.getElementById('btnAct').addEventListener('touchstart',e=>{
+    e.preventDefault(); interact(); },{passive:false});
+}
+function groundY(z){
+  const t=THREE.MathUtils.smoothstep(-z,8.4,10.4);
+  return t*1.05;
+}
+function blocked(x,z){
+  const r=.45;
+  for(const c of colliders)
+    if(x>c.x1-r&&x<c.x2+r&&z>c.z1-r&&z<c.z2+r) return true;
+  return false;
+}
+function updatePlayer(dt){
+  const run=keys.ShiftLeft||keys.ShiftRight;
+  const speed=(player.crouch?2.1:run?8.6:4.6);
+  let ix=0,iz=0;
+  if(keys.KeyW||keys.ArrowUp)iz-=1; if(keys.KeyS||keys.ArrowDown)iz+=1;
+  if(keys.KeyA||keys.ArrowLeft)ix-=1; if(keys.KeyD||keys.ArrowRight)ix+=1;
+  ix+=joyVec.x; iz+=joyVec.y;
+  const len=Math.hypot(ix,iz)||1; ix/=Math.max(1,len); iz/=Math.max(1,len);
+  const sin=Math.sin(player.yaw), cos=Math.cos(player.yaw);
+  const wx=(ix*cos+iz*sin)*speed, wz=(-ix*sin+iz*cos)*speed;
+  player.vel.x+=(wx-player.vel.x)*Math.min(1,dt*9);
+  player.vel.z+=(wz-player.vel.z)*Math.min(1,dt*9);
+  const nx=player.pos.x+player.vel.x*dt, nz=player.pos.z+player.vel.z*dt;
+  if(!blocked(nx,player.pos.z)) player.pos.x=nx;
+  if(!blocked(player.pos.x,nz)) player.pos.z=nz;
+  player.pos.x=THREE.MathUtils.clamp(player.pos.x,-70,70);
+  player.pos.z=THREE.MathUtils.clamp(player.pos.z,-18.25,63);
+  const moving=Math.hypot(player.vel.x,player.vel.z);
+  player.bob+=dt*moving*1.55;
+  const eye=(player.crouch?1.02:1.66)+Math.sin(player.bob)*.035*Math.min(1,moving/4);
+  camera.position.set(player.pos.x,groundY(player.pos.z)+eye,player.pos.z);
+  camera.rotation.order='YXZ';
+  camera.rotation.y=player.yaw; camera.rotation.x=player.pitch;
+  camera.rotation.z=Math.sin(player.bob*.5)*.0035*Math.min(1,moving/4);
+  /* 影子跟隨 */
+  const sx=Math.round(player.pos.x/8)*8, sz=Math.round(player.pos.z/8)*8;
+  sun.target.position.set(sx,0,sz);
+  sun.position.set(sx-95,46,sz+64);
+}
+
+/* ============================================================
+   區域 / 小地圖 / 互動
+   ============================================================ */
+let zoneName='';
+const zoneEl=document.getElementById('zone');
+let zoneTimer=null;
+function showZone(name,force=false){
+  if(name===zoneName&&!force) return;
+  zoneName=name;
+  document.getElementById('zoneName').textContent=name;
+  document.getElementById('zoneSub').textContent=
+    era===2026?'TAIPEI MAIN STATION · 2026':'TAIPEI MAIN STATION · 2126';
+  zoneEl.style.opacity=1;
+  clearTimeout(zoneTimer);
+  zoneTimer=setTimeout(()=>zoneEl.style.opacity=0,3200);
+}
+function zoneOf(p){
+  if(p.z>34.8) return '站前廣場';
+  if(p.z<-8.6) return '第三月台';
+  if(p.z<-2.6) return '剪票口';
+  if(p.x<-40) return '售票區';
+  if(p.x>38) return '東側大廳';
+  return '中央大廳';
+}
+const mm=document.getElementById('minimap').getContext('2d');
+function drawMinimap(){
+  const W=344,H=256; mm.clearRect(0,0,W,H);
+  const mx=x=>(x+78)/156*W, mz=z=>(68-z)/104*H;
+  const rect=(x1,z1,x2,z2,col,label)=>{
+    mm.fillStyle=col; mm.fillRect(mx(x1),mz(z2),mx(x2)-mx(x1),mz(z1)-mz(z2));
+    if(label){ mm.fillStyle='rgba(255,233,196,.92)'; mm.font='600 17px "Noto Sans TC",sans-serif';
+      mm.textAlign='center'; mm.fillText(label,(mx(x1)+mx(x2))/2,(mz(z1)+mz(z2))/2+6); }
+  };
+  rect(-72,35,72,64,'rgba(232,178,106,.20)','站前廣場');
+  rect(-64,-2,-40,34,'rgba(255,150,80,.30)','售票區');
+  rect(-40,-2,64,34,'rgba(255,217,160,.20)','大廳');
+  rect(-64,-8.6,64,-2,'rgba(160,200,255,.18)','剪票口');
+  rect(-66,-19,66,-8.6,'rgba(120,190,255,.30)','月台');
+  mm.fillStyle='rgba(90,160,230,.85)';
+  mm.fillRect(mx(-64),mz(-19.9),mx(64)-mx(-64),5);
+  MEMORIES.forEach(m=>{ if(m.found||m.era!==era) return;
+    mm.fillStyle='#ffb45e'; mm.beginPath();
+    mm.arc(mx(m.x),mz(m.z),5+Math.sin(performance.now()*.006)*1.6,0,7); mm.fill(); });
+  mm.save(); mm.translate(mx(player.pos.x),mz(player.pos.z)); mm.rotate(-player.yaw);
+  mm.fillStyle='#fff3da'; mm.beginPath();
+  mm.moveTo(0,-9); mm.lineTo(6,7); mm.lineTo(-6,7); mm.closePath(); mm.fill();
+  mm.restore();
+}
+let nearMemory=null, foundCount=0;
+const promptEl=document.getElementById('prompt');
+const toastEl=document.getElementById('toast');
+let toastTimer=null;
+function toast(title,body,ms=6500){
+  document.getElementById('toastTitle').textContent=title;
+  document.getElementById('toastBody').textContent=body;
+  toastEl.style.opacity=1;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toastEl.style.opacity=0,ms);
+}
+function interact(){
+  updateInteract();
+  if(!nearMemory||nearMemory.found) return;
+  nearMemory.found=true; nearMemory.group.visible=false; foundCount++;
+  document.getElementById('memCount').textContent=foundCount;
+  playChime(false);
+  if(foundCount>=6) toast('✦ 全部記憶收集完成 ✦',
+    '2026 的黃昏與 2126 的水光，在你身上重疊了。車站還在，只是換了一種方式等車。按 T，隨時可以回去看看。',9000);
+  else toast('記憶碎片 · '+nearMemory.title,nearMemory.body);
+}
+function updateInteract(){
+  nearMemory=null; let best=3.4;
+  for(const m of MEMORIES){
+    if(m.found||m.era!==era) continue;
+    const d=Math.hypot(player.pos.x-m.x,player.pos.z-m.z);
+    if(d<best){ best=d; nearMemory=m; }
+  }
+  if(nearMemory){ promptEl.innerHTML=isTouch?'點「互動」拾起記憶碎片':'<b>E</b>　拾起記憶碎片';
+    promptEl.classList.remove('hidden'); }
+  else promptEl.classList.add('hidden');
+}
+
+/* ============================================================
+   環境音（WebAudio 程序生成）
+   ============================================================ */
+let AC=null,masterGain=null,muted=false,humGain=null;
+function initAudio(){
+  if(AC) return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    masterGain=AC.createGain(); masterGain.gain.value=.8; masterGain.connect(AC.destination);
+    const noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
+    const d=noiseBuf.getChannelData(0); let last=0;
+    for(let i=0;i<d.length;i++){ const w=Math.random()*2-1;
+      last=(last+.02*w)/1.02; d[i]=last*3.2; }
+    const mkNoise=(freq,type,gain)=>{
+      const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+      const f=AC.createBiquadFilter(); f.type=type; f.frequency.value=freq;
+      const g=AC.createGain(); g.gain.value=gain;
+      src.connect(f).connect(g).connect(masterGain); src.start(); return g;
+    };
+    mkNoise(420,'lowpass',.16);            // 風 / 人群底噪
+    mkNoise(1400,'bandpass',.028);         // 大廳空氣
+    humGain=mkNoise(120,'lowpass',.05);    // 列車低鳴
+    const bird=()=>{
+      if(!AC) return;
+      if(era===2126&&!muted){
+        const o=AC.createOscillator(),g=AC.createGain();
+        o.type='sine'; const t=AC.currentTime;
+        o.frequency.setValueAtTime(rr(2400,3400),t);
+        o.frequency.exponentialRampToValueAtTime(rr(1800,2400),t+.14);
+        g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.045,t+.03);
+        g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+        o.connect(g).connect(masterGain); o.start(t); o.stop(t+.22);
+      }
+      setTimeout(bird,rr(1400,5200));
+    };
+    bird();
+    const announce=()=>{
+      if(era===2026&&!muted&&AC){
+        [880,659].forEach((f,i)=>{
+          const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.32;
+          o.type='sine'; o.frequency.value=f;
+          g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.05,t+.04);
+          g.gain.exponentialRampToValueAtTime(.0001,t+.5);
+          o.connect(g).connect(masterGain); o.start(t); o.stop(t+.55);
+        });
+      }
+      setTimeout(announce,rr(26000,48000));
+    };
+    setTimeout(announce,9000);
+  }catch(e){ /* 無音訊也可遊玩 */ }
+}
+function playChime(deep){
+  if(!AC||muted) return;
+  (deep?[392,523,659]:[659,880,1175]).forEach((f,i)=>{
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.14;
+    o.type='sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.07,t+.03);
+    g.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+    o.connect(g).connect(masterGain); o.start(t); o.stop(t+1.15);
+  });
+}
+function toggleMute(){
+  muted=!muted;
+  if(masterGain) masterGain.gain.value=muted?0:.8;
+  toast(muted?'已靜音':'聲音開啟','',1600);
+}
+
+/* ============================================================
+   啟動 / 截圖預設視角
+   ============================================================ */
+const SHOTS={
+  plaza:   {p:[13,61],yaw:.12,pitch:.21,era:2026},
+  hall:    {p:[27,21],yaw:1.28,pitch:.1,era:2026},
+  ticket:  {p:[-41,21],yaw:1.38,pitch:.08,era:2026},
+  platform:{p:[-34,-13.6],yaw:-1.42,pitch:.02,era:2026},
+  future:  {p:[17,58],yaw:.16,pitch:.15,era:2126},
+  futureHall:{p:[27,21],yaw:1.28,pitch:.1,era:2126},
+  futurePlatform:{p:[-34,-13.6],yaw:-1.42,pitch:.02,era:2126},
+};
+function start(){
+  if(started) return; started=true;
+  document.getElementById('start').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  if(isTouch) document.getElementById('touchUI').classList.remove('hidden');
+  initAudio(); if(AC&&AC.state==='suspended') AC.resume();
+  if(!isTouch&&!SHOT) renderer.domElement.requestPointerLock?.();
+  showZone(zoneOf(player.pos),true);
+  setTimeout(()=>toast('台北車站 · 2026 黃昏',
+    '從南門走進大廳，左邊是售票區、直走穿過剪票口就是月台。按 T 可以前往 2126——同一個車站，百年之後。'),900);
+}
+document.getElementById('start').addEventListener('click',start);
+renderer.domElement.addEventListener('click',()=>{
+  if(started&&!locked&&!isTouch&&!SHOT) renderer.domElement.requestPointerLock?.();
+});
+if(SHOT&&SHOTS[SHOT]){
+  const s=SHOTS[SHOT];
+  player.pos.set(s.p[0],0,s.p[1]); player.yaw=s.yaw; player.pitch=s.pitch;
+  if(s.era===2126) setEra(2126,true);
+  started=true;
+  document.getElementById('start').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  showZone(zoneOf(player.pos),true);
+}
+window.__game={renderer,get era(){return era},get found(){return foundCount},
+  player,memories:MEMORIES,setEra,start,interact};
+
+/* ============================================================
+   主迴圈
+   ============================================================ */
+const clock=new THREE.Clock();
+let elapsed=0, fpsAcc=0, fpsN=0, qualityChecked=false;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.08); elapsed+=dt;
+  gradePass.uniforms.uTime.value=elapsed;
+  if(started) updatePlayer(dt);
+  else { /* 開始畫面緩慢推鏡 */
+    camera.position.set(14+Math.sin(elapsed*.07)*7,3.4+Math.sin(elapsed*.11)*.7,60);
+    camera.rotation.order='YXZ'; camera.rotation.y=.12+Math.sin(elapsed*.05)*.08;
+    camera.rotation.x=.1;
+  }
+  /* 人物 */
+  if(g2026.visible){
+    for(const w of DYN.walkers){
+      w.t+=dt*w.speed/Math.max(6,Math.hypot(w.lane.x2-w.lane.x1,w.lane.z2-w.lane.z1));
+      const tt=w.t%2, k=tt<1?tt:2-tt;
+      const x=w.lane.x1+(w.lane.x2-w.lane.x1)*k, z=w.lane.z1+(w.lane.z2-w.lane.z1)*k;
+      w.g.position.x=x; w.g.position.z=z;
+      w.g.position.y=(z<-8.6?1.05:0)+Math.abs(Math.sin(elapsed*7+w.phase))*.045;
+      const dir=tt<1?1:-1;
+      w.g.rotation.y=Math.atan2((w.lane.x2-w.lane.x1)*dir,(w.lane.z2-w.lane.z1)*dir);
+      const sw=Math.sin(elapsed*7+w.phase)*.55;
+      if(w.legL){ w.legL.rotation.x=sw; w.legR.rotation.x=-sw;
+        w.armL.rotation.x=-sw*.8; w.armR.rotation.x=sw*.8; }
+    }
+    for(const s of DYN.sitters){
+      s.g.position.y=s.baseY+Math.sin(elapsed*1.6+s.phase)*.012;
+      if(s.armL&&s.sitting) s.armL.rotation.x=Math.sin(elapsed*1.3+s.phase)*.14;
+    }
+    if(DYN.catTail) DYN.catTail.rotation.z=Math.sin(elapsed*1.8)*.18;
+    DYN.trainGroup.position.y=Math.sin(elapsed*23)*.006;
+  }
+  /* 時鐘 17:42 起走 */
+  const mins=17*60+42+elapsed/12;
+  for(const h of DYN.clockHands){
+    h.min.rotation.z=-(mins%60)/60*Math.PI*2*h.side;
+    h.hour.rotation.z=-((mins/60)%12)/12*Math.PI*2*h.side;
+  }
+  if(DYN.miniTrain){
+    const a=elapsed*.45;
+    DYN.miniTrain.position.set(44+Math.cos(a)*3.4,6.1+Math.sin(elapsed*2.2)*.05,16+Math.sin(a)*3.4);
+    DYN.miniTrain.rotation.y=-a;
+  }
+  /* 記憶碎片 */
+  for(const m of DYN.orbs){
+    if(m.found) continue;
+    m.group.position.y=m.baseY+Math.sin(elapsed*1.7+m.x)*.16;
+    m.core.rotation.y+=dt*1.6; m.core.rotation.x+=dt*.7;
+    m.ring.rotation.z+=dt*1.1;
+  }
+  /* 2126 生態 */
+  if(g2126.visible){
+    for(const r of DYN.ripples){
+      r.t+=dt*.32; const k=r.t%1;
+      r.ring.scale.setScalar(.5+k*2.6);
+      r.ring.material.opacity=.5*(1-k);
+    }
+    for(const b of DYN.birds){
+      const a=elapsed*b.spd+b.off;
+      b.b.position.set(Math.cos(a)*b.r,b.h+Math.sin(elapsed*.9+b.off)*1.6,16+Math.sin(a)*b.r*.72);
+      b.b.rotation.y=-a;
+      const flap=Math.sin(elapsed*9+b.off*4)*.65;
+      b.wl.rotation.z=flap; b.wr.rotation.z=-flap;
+    }
+    for(const m of DYN.mist){
+      m.sp.position.x+=dt*m.spd; if(m.sp.position.x>72)m.sp.position.x=-72;
+    }
+    if(DYN.fireflies) DYN.fireflies.position.y=Math.sin(elapsed*.8)*.25;
+    if(waterTint) waterTint.material.map.offset.set(elapsed*.006,elapsed*.004);
+  }
+  dustHall.rotation.y=elapsed*.004; dustPlat.rotation.y=-elapsed*.003;
+  dustHall.position.y=Math.sin(elapsed*.24)*.3;
+  if(humGain) humGain.gain.value+=(((era===2026&&player.pos.z<-4)?.075:.02)-humGain.gain.value)*dt*2;
+  if(started){
+    showZone(zoneOf(player.pos));
+    updateInteract();
+    drawMinimap();
+  }
+  /* 自動畫質 */
+  if(!qualityChecked&&started&&!SHOT){
+    fpsAcc+=dt; fpsN++;
+    if(fpsN>240){ qualityChecked=true;
+      if(fpsAcc/fpsN>1/34){ renderer.setPixelRatio(1); bloom.enabled=false; if(waterReflector)waterReflector.visible=false;
+        composer.setSize(innerWidth,innerHeight); } }
+  }
+  composer.render();
+}
+animate();
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+  composer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
