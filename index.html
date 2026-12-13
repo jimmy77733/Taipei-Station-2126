@@ -765,6 +765,10 @@ function lanternLamp(x,z,parent=world){
     [[-3.8,1.3],[3.8,1.3],[-3.8,-1.3],[3.8,-1.3]].forEach(([wx,wz])=>
       Cyl(.52,.52,.3,M.black,wx,.52,wz,{parent:g,rx:Math.PI/2}));
   }
+  Plane(560,420,new THREE.MeshStandardMaterial({color:0x9a8f7c,roughness:.95}),
+    0,-.32,60,{rx:-Math.PI/2,cast:false});
+  Plane(560,60,new THREE.MeshStandardMaterial({color:0x55565c,roughness:.9}),
+    0,-.3,96,{rx:-Math.PI/2,cast:false});
   /* 周邊大樓天際線 */
   const towerTex=(()=>{ const t=makeTex(256,512,(g,w,h)=>{
     g.fillStyle='#4a4c55'; g.fillRect(0,0,w,h);
@@ -1182,6 +1186,9 @@ function storefront(x,z,w,name,sub,kind,ry=0,parent=world){
 }
 
 
+/* 場景邊界封牆（不可走出地圖） */
+collide(0,64.6,72,.6); collide(0,-19.2,72,.6);
+collide(-70.6,22,.6,44); collide(70.6,22,.6,44);
 /* ===== v2 寫實細節層（參考 Black Rain / Railgun / Vespers 拆解） ===== */
 {
   const darkMetal=new THREE.MeshStandardMaterial({color:0x3c4046,metalness:.8,roughness:.45});
@@ -1321,7 +1328,7 @@ function attachAvatar(rec){
   const av=RB.avatars[rec.avatarIdx]; if(!av) return;
   const model=SkeletonUtils.clone(av.scene);
   model.scale.setScalar(rec.scale);
-  if(rec.sitting) model.position.y=-.46;
+  if(rec.sitting) model.position.y=rec.benchSit?0:-.46;
   rec.g.add(model); rec.model=model;
   const sex=av.female?'f':'m';
   if(!rec.lane&&!rec.sitting&&rec.role===undefined)
@@ -1422,7 +1429,7 @@ function makePerson(x,z,o={}){
         new THREE.MeshStandardMaterial({color:0x1c1c1e,roughness:.7}));
       wh.rotation.z=Math.PI/2; wh.position.set(.42+dx,.042,.08); g.add(wh); });
   }
-  const rec={g,phase:rnd()*7,sitting:!!o.sitting,baseY:o.y||0,lane:o.lane||null,
+  const rec={g,phase:rnd()*7,sitting:!!o.sitting,benchSit:!!o.benchSit,baseY:o.y||0,lane:o.lane||null,
     speed:o.speed||rr(.85,1.3),t:rnd(),scale:rr(.94,1.03),
     avatarIdx:Math.floor(rnd()*6),mixer:null,model:null};
   if(o.lane) DYN.walkers.push(rec); else DYN.sitters.push(rec);
@@ -1450,8 +1457,8 @@ function makePerson(x,z,o={}){
   /* 月台候車 */
   for(let i=0;i<13;i++){ const x=-52+i*8.6+rr(-1.6,1.6);
     makePerson(x,rr(-17.4,-15.6),{y:1.05,ry:Math.PI+rr(-.35,.35),suitcase:rnd()<.4}); }
-  [-46,-22,22,46].forEach(x=>{ makePerson(x-.7,-12.2,{y:1.05,sitting:true,ry:Math.PI});
-    if(rnd()<.8) makePerson(x+.75,-12.2,{y:1.05,sitting:true,ry:Math.PI}); });
+  [-46,-22,22,46].forEach(x=>{ makePerson(x-.7,-12.05,{y:1.05,sitting:true,benchSit:true,ry:Math.PI});
+    if(rnd()<.8) makePerson(x+.75,-12.05,{y:1.05,sitting:true,benchSit:true,ry:Math.PI}); });
   for(let i=0;i<4;i++) makePerson(0,0,{y:1.05,lane:{x1:rr(-52,-16),z1:-13.4,x2:rr(16,52),z2:-13.4}});
 }
 /* 貓（便當店旁長椅） */
@@ -1915,6 +1922,15 @@ function updatePets(dt,elapsed){
   }
 }
 
+/* 出發點引導：大廳藍色引導線到捷運連通口 */
+for(let z=34;z>=30;z-=.9) B(1.1,.03,.55,
+  new THREE.MeshStandardMaterial({color:0x0070bd,emissive:0x004a80,emissiveIntensity:.7}),
+  -26,.06,z,{cast:false});
+mrtSign('捷運入口 ↓','MRT ENTRANCE · 按 E 進站','#0b3d91','#ffffff',-26,6.4,33,11,0);
+mrtSign('捷運入口 ↓','MRT ENTRANCE · 按 E 進站','#0b3d91','#ffffff',52,6.2,43.4,11,0);
+for(let i=0;i<8;i++) B(.9,.03,.5,
+  new THREE.MeshStandardMaterial({color:0x0070bd,emissive:0x004a80,emissiveIntensity:.7}),
+  -20-i*.75,.06,34-i*.55,{cast:false});
 /* 捷運邏輯 */
 function mrtTeleport(x,z,yaw,zone,bounds){
   player.pos.set(x,0,z); player.yaw=yaw; player.pitch=.05;
@@ -1961,6 +1977,13 @@ function mrtInteract(){
     MRT.travelT=10;
     toast('列車出發','下一站 '+MRT.dest.name+'，請握好扶手。約 10 秒抵達。',6000);
     playChime(true); return true;
+  }
+  if(p.x>200&&p.z>2&&p.z<13&&MRT.state==='open'&&!MRT.inside){
+    MRT.inside=true; MRT.dest=null; MRT.travelT=0;
+    player.pos.set(500,0,0); player.yaw=-Math.PI/2;
+    MRT.bounds={x1:483,x2:517,z1:-1.25,z2:1.25}; MRT.zone='列車車廂';
+    toast('已上車','按 1 西門 · 2 善導寺 · 3 台大醫院 · 4 中山 · 5 台北車站，再按 E 出發。',8000);
+    return true;
   }
   if(p.x<200){ /* 大廳捷運連通口 / 廣場捷運入口 */
     if(Math.hypot(p.x+26,p.z-29.5)<7||Math.hypot(p.x-52,p.z-40)<7){
@@ -2256,7 +2279,7 @@ applyEraMix(0);
 /* ============================================================
    玩家控制
    ============================================================ */
-const player={pos:V3(8,0,60),yaw:.05,pitch:.17,vel:V3(0,0,0),crouch:false,bob:0};
+const player={pos:V3(8,0,60),yaw:.05,pitch:.17,vel:V3(0,0,0),crouch:false,bob:0,jumpY:0,vy:0};
 const keys={};
 let started=false, locked=false;
 addEventListener('keydown',e=>{
@@ -2264,6 +2287,7 @@ addEventListener('keydown',e=>{
   if(!started) return;
   if(e.code==='KeyT') setEra(era===2026?2126:2026);
   if(e.code==='KeyE') interact();
+  if(e.code==='Space'&&player.jumpY<=0){ player.vy=4.6; e.preventDefault(); }
   if(e.code==='KeyM') toggleMute();
   if(e.code==='KeyC') player.crouch=!player.crouch;
 });
@@ -2369,7 +2393,9 @@ function updatePlayer(dt){
   const moving=Math.hypot(player.vel.x,player.vel.z);
   player.bob+=dt*moving*1.55;
   const eye=(player.crouch?1.02:1.66)+Math.sin(player.bob)*.035*Math.min(1,moving/4);
-  camera.position.set(player.pos.x,(player.pos.x>200?0:groundY(player.pos.z))+eye,player.pos.z);
+  if(player.vy!==0||player.jumpY>0){ player.jumpY+=player.vy*dt; player.vy-=11.5*dt;
+    if(player.jumpY<=0){ player.jumpY=0; player.vy=0; } }
+  camera.position.set(player.pos.x,(player.pos.x>200?0:groundY(player.pos.z))+eye+player.jumpY,player.pos.z);
   camera.rotation.order='YXZ';
   camera.rotation.y=player.yaw; camera.rotation.x=player.pitch;
   camera.rotation.z=Math.sin(player.bob*.5)*.0035*Math.min(1,moving/4);
@@ -2465,7 +2491,7 @@ function updateInteract(){
     promptEl.innerHTML='<b>E</b>　進入捷運台北車站'; promptEl.classList.remove('hidden'); }
   else if(player.pos.x>200&&!MRT.inside){
     const wait=Math.max(0,Math.ceil(45-MRT.trainT));
-    promptEl.innerHTML=MRT.state==='open'?'列車到站 · 走近月台門上車'
+    promptEl.innerHTML=MRT.state==='open'?'<b>E</b>　上車（列車到站）'
       :MRT.state==='arriving'?'列車進站中…':'下一班列車約 '+wait+' 秒';
     promptEl.classList.remove('hidden'); }
   else if(MRT.inside){
