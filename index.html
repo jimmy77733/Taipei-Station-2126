@@ -1651,6 +1651,194 @@ function streetScene(ox,kind){
 }
 MRT_DESTS.slice(0,4).forEach(d=>streetScene(d.ox,d.name));
 
+/* ===== v7 地標場景精細化：程序化皮膚 + 街道素材密度 ===== */
+const brickTex=makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#8f3a2c'; g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=26)for(let x=0;x<w;x+=64){
+    const ox=(y/26%2)*32;
+    g.fillStyle=`rgb(${150+rnd()*40|0},${58+rnd()*22|0},${42+rnd()*16|0})`;
+    g.fillRect(x+ox-32,y+2,60,22);
+    g.fillStyle='rgba(255,220,190,.12)'; g.fillRect(x+ox-32,y+2,60,4);
+  }
+},4,3);
+const tileTex=makeTex(512,512,(g,w,h)=>{
+  g.fillStyle='#b5aa97'; g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){
+    g.fillStyle=`rgb(${172+rnd()*22|0},${160+rnd()*18|0},${140+rnd()*16|0})`;
+    g.fillRect(x+2,y+2,60,60);
+    for(let i=0;i<40;i++){ g.fillStyle=`rgba(90,80,64,${rnd()*.16})`;
+      g.fillRect(x+rnd()*60,y+rnd()*60,2,2); }
+  }
+},18,9);
+const asphaltTex=makeTex(512,256,(g,w,h)=>{
+  g.fillStyle='#3d4046'; g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){ g.fillStyle=`rgba(${140+rnd()*80|0},${140+rnd()*80|0},${150+rnd()*80|0},${rnd()*.2})`;
+    g.fillRect(rnd()*w,rnd()*h,2,2); }
+  for(let i=0;i<14;i++){ g.fillStyle=`rgba(20,20,24,${.1+rnd()*.16})`;
+    g.beginPath(); g.ellipse(rnd()*w,rnd()*h,rr(18,64),rr(6,18),0,0,7); g.fill(); }
+},10,2);
+function shopfront(ox,x,z,name,col,ry=0){
+  const g=new THREE.Group(); g.position.set(ox+x,0,z); g.rotation.y=ry; world.add(g);
+  B(7,4.6,.5,new THREE.MeshStandardMaterial({color:new THREE.Color(col),roughness:.75,map:fabricTex}),
+    0,2.3,-.25,{parent:g,round:true});
+  Plane(5.6,2.6,M.glassWarm,0,1.55,.02,{parent:g,cast:false});
+  [-2.8,0,2.8].forEach(dx=>B(.12,2.6,.08,M.steelDark,dx,1.55,.05,{parent:g}));
+  const awn=B(6.4,.14,1.5,new THREE.MeshStandardMaterial({color:new THREE.Color(col),roughness:.85}),
+    0,3.15,.6,{parent:g,round:true}); awn.rotation.x=.32;
+  mrtSign(name,'',col,'#ffffff',ox+x,4.15,z+.1,6,ry);
+  B(1.6,.9,.7,M.wood,-2.2,.45,.9,{parent:g,round:true});
+  Cyl(.3,.36,.8,M.concDark,2.5,.4,.9,{parent:g});
+  makeTree(ox+x+4.4,z+1.6,.8);
+}
+function scooter(x,z,ry,col){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry; world.add(g);
+  const paint=new THREE.MeshStandardMaterial({color:col,metalness:.45,roughness:.35});
+  B(1.7,.5,.55,paint,0,.55,0,{parent:g,round:true});
+  B(.9,.28,.5,M.black,-.25,.92,0,{parent:g,round:true});
+  B(.14,.8,.5,paint,.78,.95,0,{parent:g,round:true});
+  tube(V3(.82,1.3,-.3),V3(.82,1.3,.3),.035,M.steelDark,g);
+  [[.72],[-.72]].forEach(([wx])=>Cyl(.27,.27,.14,M.black,wx,.27,0,{parent:g,rx:Math.PI/2}));
+  B(.5,.36,.5,M.steelDark,-.95,1.05,0,{parent:g,round:true});
+}
+function streetCommon(ox){
+  const g=new THREE.Group(); g.position.set(ox,0,60); world.add(g);
+  Plane(76,20,new THREE.MeshStandardMaterial({map:tileTex,roughness:.55}),
+    0,.04,-2,{rx:-Math.PI/2,parent:g,cast:false});
+  Plane(76,8,new THREE.MeshStandardMaterial({map:asphaltTex,roughness:.42}),
+    0,.05,12,{rx:-Math.PI/2,parent:g,cast:false});
+  for(let x=-3;x<=3;x++) B(1.1,.03,5.6,M.white,x*1.9,.08,12,{parent:g,cast:false});
+  /* 路燈 / 號誌 / 公車站 / 機車排 */
+  [-30,-10,10,30].forEach(x=>{ Cyl(.07,.09,5.4,M.steelDark,x,2.7,7.6,{parent:g});
+    tube(V3(ox+x,5.4,67.6),V3(ox+x,5.7,69.6),.05,M.steelDark);
+    B(.9,.14,.34,M.lampGlow,x,5.68,9.7,{parent:g,cast:false});
+    glowSprite(ox+x,5.6,69.7,3.4,world,.4); mrtCollide(ox+x,67.6,.25,.25); });
+  Cyl(.08,.08,4.6,M.steelDark,-6,2.3,7.4,{parent:g});
+  B(.5,1.3,.4,M.black,-6,4.4,7.4,{parent:g,round:true});
+  [[0xc23a3a,4.85],[0xe8b23a,4.42],[0x2e9e5b,3.99]].forEach(([c,y])=>{
+    const s=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),
+      new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:c===0x2e9e5b?2.2:.25}));
+    s.position.set(-6,y,7.65); g.add(s); });
+  B(6,.18,1.8,M.steelDark,18,2.7,7.2,{parent:g,round:true});
+  [-2.7,2.7].forEach(dx=>Cyl(.06,.06,2.7,M.steel,18+dx,1.35,7.2,{parent:g}));
+  B(5,.1,.6,M.wood,18,.62,7.2,{parent:g});
+  mrtSign('公車站','BUS STOP','#14532d','#ffffff',ox+18,3.4,67.2,5,0);
+  mrtCollide(ox+18,67.2,3.2,1);
+  for(let i=0;i<6;i++) scooter(ox-33+i*1.5,64.5,Math.PI/2,pick([0xc23a3a,0x2e6da8,0xe4e4e4,0x2c2c30,0xe8b23a]));
+  for(let i=0;i<4;i++){ B(2.2,.12,.7,M.wood,-24+i*15,.62,4,{parent:g,round:true});
+    B(2.2,.7,.12,M.wood,-24+i*15,1,3.7,{parent:g});
+    mrtCollide(ox-24+i*15,64,1.25,.55); }
+  /* 積水反光 */
+  [[-16,70],[14,71],[26,65]].forEach(([x,z])=>{
+    const p=new THREE.Mesh(new THREE.CircleGeometry(rr(1.4,2.2),24),
+      new THREE.MeshPhysicalMaterial({color:0x8fa5b2,roughness:.06,metalness:.1,
+        clearcoat:1,transparent:true,opacity:.55}));
+    p.rotation.x=-Math.PI/2; p.position.set(ox+x,.07,z); world.add(p); });
+}
+function detailScene(ox,kind){
+  streetCommon(ox);
+  if(kind==='西門'){
+    /* 紅樓磚皮 + 拱窗 + 屋頂 */
+    const brick=new THREE.MeshStandardMaterial({map:brickTex,roughness:.85});
+    const oct=Cyl(6.05,6.45,7,brick,ox-14,3.5,52,{seg:8});
+    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2+.4;
+      Plane(1.5,2.6,M.glassWarm,ox-14+Math.sin(a)*6.25,3.6,52+Math.cos(a)*6.25,
+        {ry:a,cast:false}); }
+    B(20,6,.4,brick,ox+4,3,55.6,{round:true});
+    for(let x=-6;x<=14;x+=4) Plane(2,2.8,M.glassWarm,ox+x,3.4,55.85,{cast:false});
+    /* 彩虹地景（西門町真實地標） */
+    ['#e3002c','#f07d18','#f5c400','#009944','#0070bd','#7a3a8a'].forEach((c,i)=>
+      B(15,.04,1.05,new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:.6}),
+        ox-2,.09,62.5+i*1.08,{cast:false}));
+    mrtSign('西門町','XIMENDING','#e3002c','#ffffff',ox-2,1.2,61.4,8,0);
+    shopfront(ox,-30,56,'電影街售票','#c25e3a'); shopfront(ox,22,56,'阿宗麵線','#8a5a2a');
+    shopfront(ox,30,56,'老天祿滷味','#7a1f1f');
+    /* 街頭藝人圈 + 攤位 */
+    for(let i=0;i<6;i++){ const a=i/6*Math.PI*2;
+      makePerson(ox+16+Math.cos(a)*2.6,60+Math.sin(a)*2.6,{ry:-a+Math.PI}); }
+    B(2.6,1.1,1.4,M.wood,ox-24,.55,59,{round:true});
+    mrtSign('珍珠奶茶','BUBBLE TEA','#c98a4a','#ffffff',ox-24,1.9,59.75,4.4,0);
+    mrtCollide(ox-24,59,1.5,.9);
+  }else if(kind==='善導寺'){
+    /* 寺前階梯、香爐、石獅、燈籠、屋脊 */
+    for(let i=0;i<4;i++) B(14-i*1.2,.28,1.1,M.granite,ox,.14+i*.28,55.6-i*.9,{round:true});
+    Cyl(1.1,1.35,1.3,M.bronze,ox,.65,58.5,{seg:18});
+    Cyl(.95,.95,.24,M.black,ox,1.4,58.5,{seg:18});
+    glowSprite(ox,1.9,58.5,2.6,world,.5);
+    mrtCollide(ox,58.5,1.5,1.5);
+    [-5.5,5.5].forEach(dx=>{
+      B(1,1,1,M.granite,ox+dx,.5,57,{round:true});
+      const lion=new THREE.Mesh(new THREE.SphereGeometry(.62,16,12),M.granite);
+      lion.scale.set(1,1.15,.9); lion.position.set(ox+dx,1.55,57); lion.castShadow=true; world.add(lion);
+      const mane=new THREE.Mesh(new THREE.SphereGeometry(.45,14,10),M.granite);
+      mane.position.set(ox+dx,2.25,57); world.add(mane);
+      mrtCollide(ox+dx,57,.75,.75);
+      Cyl(.09,.09,4.4,M.steelDark,ox+dx*1.8,2.2,59);
+      const lan=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),
+        new THREE.MeshStandardMaterial({color:0xd8402e,emissive:0xa82418,emissiveIntensity:.8,roughness:.7}));
+      lan.scale.y=1.2; lan.position.set(ox+dx*1.8,4.1,59); world.add(lan);
+      glowSprite(ox+dx*1.8,4.1,59,2.4,world,.55);
+    });
+    for(let x=-10;x<=10;x+=4){
+      const orn=new THREE.Mesh(new THREE.ConeGeometry(.4,1.1,8),
+        new THREE.MeshStandardMaterial({color:0xc9a24e,metalness:.6,roughness:.4}));
+      orn.position.set(ox+x,11.2,50); world.add(orn); }
+    shopfront(ox,-28,56,'素食自助餐','#2e7d6b'); shopfront(ox,28,56,'華山文創','#31456b');
+    for(let i=0;i<4;i++) makePerson(ox-3+i*2,57.5,{ry:Math.PI});
+  }else if(kind==='台大醫院'){
+    /* 醫院入口雨庇、救護車、十字、公園池塘涼亭 */
+    B(16,.35,4.5,M.white,ox,4.4,55.8,{round:true});
+    [-7,7].forEach(dx=>Cyl(.18,.18,4.4,M.steel,ox+dx,2.2,57.6));
+    B(.5,2.2,.3,new THREE.MeshStandardMaterial({color:0xd8402e,emissive:0xa82418,emissiveIntensity:.7}),
+      ox-13,10.5,54.8,{cast:false});
+    B(1.7,.5,.3,new THREE.MeshStandardMaterial({color:0xd8402e,emissive:0xa82418,emissiveIntensity:.7}),
+      ox-13,10.5,54.8,{cast:false});
+    { const g=new THREE.Group(); g.position.set(ox+13,0,63); g.rotation.y=.12; world.add(g);
+      B(5.6,2.2,2.3,M.white,0,1.45,0,{parent:g,round:true});
+      B(5.6,.5,2.34,new THREE.MeshStandardMaterial({color:0xd8402e,roughness:.5}),0,1.1,0,{parent:g,cast:false});
+      B(1.6,1.1,2.1,new THREE.MeshStandardMaterial({color:0x22303c,metalness:.6,roughness:.2}),3.4,1.15,0,{parent:g,round:true});
+      [[-1.9,1.05],[1.9,1.05],[-1.9,-1.05],[1.9,-1.05]].forEach(([wx,wz])=>
+        Cyl(.42,.42,.28,M.black,wx,.42,wz,{parent:g,rx:Math.PI/2}));
+      B(.9,.3,.5,new THREE.MeshStandardMaterial({color:0xd8402e,emissive:0xd8402e,emissiveIntensity:1.6}),
+        1.8,2.75,0,{parent:g,cast:false});
+      mrtCollide(ox+13,63,3.6,1.5); }
+    const pond=new THREE.Mesh(new THREE.CircleGeometry(5.2,32),
+      new THREE.MeshPhysicalMaterial({color:0x3d6b66,roughness:.08,clearcoat:1,transparent:true,opacity:.88}));
+    pond.rotation.x=-Math.PI/2; pond.position.set(ox+20,.08,58); world.add(pond);
+    for(let i=0;i<7;i++){ const a=rnd()*6.28,r=rr(1,4.2);
+      const pad=new THREE.Mesh(new THREE.CircleGeometry(rr(.35,.6),14),
+        new THREE.MeshStandardMaterial({color:0x4a7d4f,roughness:.9}));
+      pad.rotation.x=-Math.PI/2;
+      pad.position.set(ox+20+Math.cos(a)*r,.11,58+Math.sin(a)*r); world.add(pad); }
+    [-3.4,3.4].forEach(dx=>[-3.4,3.4].forEach(dz=>
+      Cyl(.14,.14,3,M.wood,ox-20+dx,1.5,58+dz)));
+    const pav=new THREE.Mesh(new THREE.ConeGeometry(5.6,2.2,4),
+      new THREE.MeshStandardMaterial({color:0x5d4a34,roughness:.85}));
+    pav.position.set(ox-20,4.1,58); pav.rotation.y=Math.PI/4; pav.castShadow=true; world.add(pav);
+    mrtSign('翠亨閣','228 PARK PAVILION','#2e5a3c','#ffffff',ox-20,2.9,61.6,6,0);
+    shopfront(ox,-31,56,'藥局','#14532d');
+  }else{ /* 中山 */
+    /* 百貨玻璃帷幕、書店櫥窗、咖啡座、精品招牌 */
+    for(let i=0;i<4;i++){ const x=ox-27+i*18;
+      Plane(10.4,12.5,new THREE.MeshPhysicalMaterial({color:0x9fc2d4,metalness:.55,roughness:.14,
+        clearcoat:1,transparent:true,opacity:.82}),x,7,55.85,{cast:false});
+      for(let y=2;y<=12;y+=2.5) B(10.4,.1,.08,M.steelDark,x,y,55.9,{cast:false}); }
+    shopfront(ox,-27,57,'誠品書店','#2c2620'); shopfront(ox,-9,57,'咖啡','#8a5a2a');
+    shopfront(ox,9,57,'服飾精品','#8a2a3a'); shopfront(ox,27,57,'甜點','#c98a9a');
+    for(let i=0;i<4;i++){ const x=ox-18+i*11;
+      Cyl(.55,.55,.08,M.white,x,.78,62,{seg:18});
+      Cyl(.05,.05,.78,M.steelDark,x,.39,62);
+      const um=new THREE.Mesh(new THREE.ConeGeometry(1.7,.7,10),
+        new THREE.MeshStandardMaterial({color:pick([0xe8dcc0,0xc25e3a,0x2e7d6b]),roughness:.85}));
+      um.position.set(x,2.25,62); um.castShadow=true; world.add(um);
+      Cyl(.04,.04,2.2,M.wood,x,1.1,62);
+      mrtCollide(x,62,.8,.8);
+      makePerson(x+1.1,62.4,{ry:-1.2}); }
+    mrtSign('中山地下街','ZHONGSHAN METRO MALL','#0070bd','#ffffff',ox,3.2,66.5,10,Math.PI);
+  }
+}
+MRT_DESTS.slice(0,4).forEach(d=>detailScene(d.ox,d.name));
+
+
 /* 列車內裝 */
 const trainInterior=new THREE.Group(); trainInterior.position.set(500,0,0); world.add(trainInterior);
 {
@@ -2366,6 +2554,8 @@ const SHOTS={
   sitters: {p:[14.6,20.6],yaw:.75,pitch:.12,era:2026},
   mrt:     {p:[280,7],yaw:-Math.PI/2,pitch:.02,era:2026},
   ximen:   {p:[688,70],yaw:.25,pitch:.05,era:2026},
+  zhongshan:{p:[1288,70],yaw:.2,pitch:.05,era:2026},
+  temple:  {p:[900,68],yaw:0,pitch:.05,era:2026},
   platform:{p:[-34,-13.6],yaw:-1.42,pitch:.02,era:2026},
   future:  {p:[17,58],yaw:.16,pitch:.15,era:2126},
   futureHall:{p:[27,21],yaw:1.28,pitch:.1,era:2126},
