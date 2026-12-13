@@ -1332,7 +1332,7 @@ function attachAvatar(rec){
   const av=RB.avatars[rec.avatarIdx]; if(!av) return;
   const model=SkeletonUtils.clone(av.scene);
   model.scale.setScalar(rec.scale);
-  if(rec.sitting) model.position.y=rec.benchSit?0:-.30;
+  if(rec.sitting) model.position.y=rec.benchSit?0:-.16;
   rec.g.add(model); rec.model=model;
   const sex=av.female?'f':'m';
   if(!rec.lane&&!rec.sitting&&rec.role===undefined)
@@ -2120,12 +2120,17 @@ let waterReflector, waterTint, platWater;
     });
     const mossMat=new THREE.MeshStandardMaterial({map:mossTex,transparent:true,
       roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
-    for(let i=0;i<70;i++){
+    for(let i=0;i<150;i++){
       const onCol=rnd()<.55;
-      const x=onCol?pick([-56,-40,-24,-8,8,24,40,56])+rr(-1,1):rr(-60,60);
-      const z=onCol?pick([6,26])+rr(-1,1):pick([-.2,32.8]);
-      Plane(rr(2.4,5.4),rr(2,4.6),mossMat,x,rr(1.2,7.5),z,
+      const x=onCol?pick([-56,-40,-24,-8,8,24,40,56])+rr(-1.2,1.2):rr(-62,62);
+      const z=onCol?pick([6,26])+rr(-1.2,1.2):pick([-.2,32.8]);
+      Plane(rr(3.5,7.5),rr(1.6,3.4),mossMat,x,rr(.6,5.5),z,
         {parent:g2126,ry:rnd()<.5?0:Math.PI,cast:false});
+    }
+    /* 牆基連續苔帶 */
+    for(let x=-62;x<=62;x+=5.5){
+      Plane(7,2.2,mossMat,x,1,-.15,{parent:g2126,cast:false});
+      Plane(7,2.2,mossMat,x,1,32.85,{parent:g2126,ry:Math.PI,cast:false});
     }
   }
   /* 青苔 / 碎石 / 倒塌招牌 */
@@ -2288,6 +2293,8 @@ function setEra(next,instant=false){
   era=next;
   document.getElementById('eraYear').textContent=era;
   document.getElementById('eraSub').textContent=era===2026?'黃昏 · 營運中':'百年後 · 淹水與森林';
+  document.getElementById('zoneSub').textContent=
+    era===2026?'TAIPEI MAIN STATION · 2026':'TAIPEI MAIN STATION · 2126';
   const swap=()=>{
     g2026.visible=era===2026; g2126.visible=era===2126;
     eraState.mix=era===2126?1:0; applyEraMix(eraState.mix);
